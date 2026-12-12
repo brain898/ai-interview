@@ -1,0 +1,14 @@
+[
+  {"id": "common-behavior-001", "position": "common", "type": "behavior", "topic": "团队协作", "difficulty": 1,
+   "question": "讲一次你和队友意见不一致的经历，最后是怎么处理的？",
+   "key_points": ["具体情境", "自己的行动", "结果", "反思"], "follow_ups": [],
+   "source": "示例题，待负责人 B 替换为正式题库"},
+  {"id": "common-behavior-002", "position": "common", "type": "behavior", "topic": "抗压", "difficulty": 2,
+   "question": "说一件你在截止日期前差点做不完的事，你当时怎么安排的？",
+   "key_points": ["具体情境", "优先级取舍", "结果", "下次怎么改"], "follow_ups": [],
+   "source": "示例题，待负责人 B 替换为正式题库"},
+  {"id": "common-behavior-003", "position": "common", "type": "behavior", "topic": "学习能力", "difficulty": 2,
+   "question": "最近自学的一项新技术是什么？你是怎么学的，学到什么程度？",
+   "key_points": ["学习动机", "方法", "产出或成果", "仍不足的地方"], "follow_ups": [],
+   "source": "示例题，待负责人 B 替换为正式题库"}
+]
