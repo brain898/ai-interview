@@ -14,9 +14,9 @@ AI 模拟面试网页：学生选岗位，和 AI 面试官用文字或语音面�
 
 | 负责人 | GitHub | 后端 | 前端页面 | 其他 |
 | --- | --- | --- | --- | --- |
-| 文哲 | brain898 | `backend/app/interview/`、`backend/app/main.py`、`backend/app/llm.py`、`backend/app/config.py` | 无 | `docs/接口约定.md`、本文件、合并 PR |
+| 文哲 | brain898 | `backend/app/interview/`、`backend/app/main.py`、`backend/app/llm.py`、`backend/app/config.py` | `pages/interview/` | `docs/接口约定.md`、本文件、合并 PR |
 | B | MSN77559 | `backend/app/rag/` | `frontend/src/pages/questions/` | `knowledge_base/` |
-| C | yzy66767 | `backend/app/asr/` | 前端骨架（路由、布局、`src/styles/`、`src/components/common/`）、`pages/home/`、`pages/interview/` | 无 |
+| C | yzy66767 | `backend/app/asr/` | 前端骨架（路由、布局、`src/styles/`、`src/components/common/`）、`pages/home/`、录音组件 `src/components/voice/` | 无 |
 | D | xiangxu513 | `backend/app/evaluation/`、`backend/app/storage/` | `pages/report/`、`pages/history/` | `docs/测试记录/` |
 
 `backend/app/schemas.py` 是大家共用的数据格式，改它要同时改 `docs/接口约定.md` 和 `docs/接口样例/`，并且由文哲审。
