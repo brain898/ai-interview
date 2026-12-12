@@ -1,0 +1,31 @@
+{
+  "question_id": "java-tech-003",
+  "turn_index": 2,
+  "scores": {
+    "correctness": 2.6,
+    "depth": 2.1,
+    "logic": 3.0,
+    "job_fit": 3.0,
+    "fluency": 3.0
+  },
+  "overall": 2.67,
+  "hit_points": [
+    "堆 对象实例",
+    "虚拟机栈 栈帧"
+  ],
+  "missed_points": [
+    "方法区 元空间 类信息",
+    "程序计数器",
+    "本地方法栈"
+  ],
+  "keywords": [
+    "堆",
+    "对象实例",
+    "栈帧",
+    "虚拟机栈"
+  ],
+  "off_topic": false,
+  "gave_up": false,
+  "comment": "占位评估：命中 2/5 个要点",
+  "evidence": []
+}

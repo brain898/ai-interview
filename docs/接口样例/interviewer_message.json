@@ -1,0 +1,9 @@
+{
+  "role": "interviewer",
+  "text": "堆里的对象什么时候会被回收？怎么判断一个对象已经没用了？",
+  "stage": "tech",
+  "action": "follow_up_bank",
+  "question_id": "java-tech-003",
+  "tier": "friendly",
+  "finished": false
+}

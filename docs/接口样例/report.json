@@ -1,0 +1,119 @@
+{
+  "report_id": "r_66a078f2e87e",
+  "session_id": "s_66a078f2e87e",
+  "position": "java_backend",
+  "created_at": "2026-12-12T07:57:00-05:00",
+  "total_score": 46,
+  "dimension_scores": {
+    "correctness": 3.0,
+    "depth": 2.5,
+    "logic": 3.0,
+    "job_fit": 3.0,
+    "fluency": 3.0
+  },
+  "weights": {
+    "correctness": 0.3,
+    "depth": 0.3,
+    "logic": 0.15,
+    "job_fit": 0.15,
+    "fluency": 0.1
+  },
+  "tier_trace": [
+    {
+      "after_question": 0,
+      "tier": "friendly",
+      "reason": "该岗位已练 0 次"
+    }
+  ],
+  "highlights": [
+    "项目深挖里能给出具体数字：下单接口 QPS 从 300 提到 1200"
+  ],
+  "problems": [
+    {
+      "question_id": "java-tech-003",
+      "quote": "然后就是方法区，应该是这样",
+      "issue": "只答出堆和栈，程序计数器、本地方法栈没提，结尾用「应该」收尾显得不确定"
+    },
+    {
+      "question_id": "java-tech-001",
+      "quote": "应该是这样",
+      "issue": "HashMap 树化阈值和扰动函数没有说到"
+    }
+  ],
+  "suggestions": [
+    {
+      "priority": "P0",
+      "text": "JVM 运行时数据区五个部分要能完整说出，并分清线程共享和线程私有"
+    },
+    {
+      "priority": "P1",
+      "text": "技术题先说结论再展开，少用「应该」「然后就是」"
+    }
+  ],
+  "per_question": [
+    {
+      "question_id": "java-tech-003",
+      "question": "说一下 JVM 运行时数据区分为哪几块，各自存什么。",
+      "topic": "JVM",
+      "score": 2.67,
+      "comment": "主要结构说到了，原理和细节没展开。"
+    },
+    {
+      "question_id": "java-tech-002",
+      "question": "== 和 equals 有什么区别？重写 equals 时为什么要同时重写 hashCode？",
+      "topic": "Java 基础",
+      "score": 2.88,
+      "comment": "主要结构说到了，原理和细节没展开。"
+    },
+    {
+      "question_id": "java-tech-004",
+      "question": "synchronized 和 ReentrantLock 有什么区别？",
+      "topic": "并发",
+      "score": 2.88,
+      "comment": "主要结构说到了，原理和细节没展开。"
+    },
+    {
+      "question_id": "java-tech-001",
+      "question": "HashMap 的底层结构是什么？put 一个元素时发生了什么？",
+      "topic": "集合框架",
+      "score": 2.88,
+      "comment": "主要结构说到了，原理和细节没展开。"
+    },
+    {
+      "question_id": "java-project-001",
+      "question": "{project}里你具体负责哪一块？用了哪些技术，为什么选它们？",
+      "topic": "项目深挖",
+      "score": 3.08,
+      "comment": "要点覆盖较全，有具体数据支撑。"
+    },
+    {
+      "question_id": "java-project-002",
+      "question": "{project}开发过程中遇到最难的一个问题是什么？你是怎么定位和解决的？",
+      "topic": "项目深挖",
+      "score": 3.08,
+      "comment": "要点覆盖较全，有具体数据支撑。"
+    },
+    {
+      "question_id": "java-scene-001",
+      "question": "如果让你设计一个秒杀接口，一万人同时抢一百件商品，你会怎么防止超卖？",
+      "topic": "系统设计",
+      "score": 2.88,
+      "comment": "主要结构说到了，原理和细节没展开。"
+    },
+    {
+      "question_id": "common-behavior-003",
+      "question": "最近自学的一项新技术是什么？你是怎么学的，学到什么程度？",
+      "topic": "学习能力",
+      "score": 2.88,
+      "comment": "主要结构说到了，原理和细节没展开。"
+    }
+  ],
+  "weak_topics": [
+    "JVM",
+    "Java 基础",
+    "并发",
+    "集合框架",
+    "系统设计"
+  ],
+  "degraded": false
+}

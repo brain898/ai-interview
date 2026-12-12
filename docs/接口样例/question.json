@@ -1,0 +1,27 @@
+{
+  "id": "java-tech-003",
+  "position": "java_backend",
+  "type": "tech",
+  "topic": "JVM",
+  "difficulty": 2,
+  "core": false,
+  "question": "说一下 JVM 运行时数据区分为哪几块，各自存什么。",
+  "key_points": [
+    "堆 对象实例",
+    "虚拟机栈 栈帧",
+    "方法区 元空间 类信息",
+    "程序计数器",
+    "本地方法栈"
+  ],
+  "follow_ups": [
+    {
+      "trigger": [
+        "堆",
+        "垃圾回收",
+        "GC"
+      ],
+      "question": "堆里的对象什么时候会被回收？怎么判断一个对象已经没用了？"
+    }
+  ],
+  "source": "示例题，待负责人 B 替换为正式题库"
+}

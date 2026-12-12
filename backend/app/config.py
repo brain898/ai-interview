@@ -7,6 +7,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 KNOWLEDGE_BASE_DIR = REPO_ROOT / "knowledge_base"
 QUESTION_BANK_DIR = KNOWLEDGE_BASE_DIR / "question_bank"
+# 岗位清单。岗位还没最终定，换岗位只改这个文件和对应题库，代码不动。
+POSITIONS_FILE = KNOWLEDGE_BASE_DIR / "positions.json"
 
 
 def _load_dotenv(path: Path) -> dict[str, str]:

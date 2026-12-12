@@ -1,0 +1,6 @@
+{
+  "text": "JVM 内存分成堆和虚拟机站，堆放对象实例，站里是站帧，然后就是方法区，应该是这样。",
+  "duration_sec": 14.6,
+  "provider": "qwen-asr",
+  "latency_ms": 930
+}

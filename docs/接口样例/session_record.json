@@ -1,0 +1,1073 @@
+{
+  "session_id": "s_66a078f2e87e",
+  "position": "java_backend",
+  "created_at": "2026-12-12T07:57:00-05:00",
+  "finished": true,
+  "stage": "reverse_qa",
+  "tier": "friendly",
+  "turns": [
+    {
+      "role": "interviewer",
+      "text": "你好，我是今天的面试官，负责Java 后端开发岗位的技术面试，大概三十分钟。先做个简单的自我介绍吧。",
+      "stage": "self_intro",
+      "action": "open",
+      "question_id": "self_intro",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我是浙江工商大学软件工程大二的学生，做过一个「校园二手交易平台」项目，后端用 Spring Boot 和 MySQL，我负责订单模块，想找 Java 后端实习。",
+      "stage": null,
+      "action": null,
+      "question_id": "self_intro",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "好，我们先聊几个技术问题。说一下 JVM 运行时数据区分为哪几块，各自存什么。",
+      "stage": "tech",
+      "action": "next_stage",
+      "question_id": "java-tech-003",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是堆 对象实例，虚拟机栈 栈帧，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-003",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "堆里的对象什么时候会被回收？怎么判断一个对象已经没用了？",
+      "stage": "tech",
+      "action": "follow_up_bank",
+      "question_id": "java-tech-003",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是堆 对象实例，虚拟机栈 栈帧，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-003",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "== 和 equals 有什么区别？重写 equals 时为什么要同时重写 hashCode？",
+      "stage": "tech",
+      "action": "ask",
+      "question_id": "java-tech-002",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是== 比较引用，equals 比较内容，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-002",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "刚才没听你讲到「hashCode 一致性」，这一块能具体说说吗？",
+      "stage": "tech",
+      "action": "follow_up_missing",
+      "question_id": "java-tech-002",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是== 比较引用，equals 比较内容，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-002",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "synchronized 和 ReentrantLock 有什么区别？",
+      "stage": "tech",
+      "action": "ask",
+      "question_id": "java-tech-004",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是synchronized 关键字 JVM 实现，ReentrantLock 是类 需手动 unlock，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-004",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "刚才没听你讲到「可中断 超时 公平锁」，这一块能具体说说吗？",
+      "stage": "tech",
+      "action": "follow_up_missing",
+      "question_id": "java-tech-004",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是synchronized 关键字 JVM 实现，ReentrantLock 是类 需手动 unlock，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-004",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "刚才没听你讲到「Condition 多条件」，这一块能具体说说吗？",
+      "stage": "tech",
+      "action": "follow_up_missing",
+      "question_id": "java-tech-004",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是synchronized 关键字 JVM 实现，ReentrantLock 是类 需手动 unlock，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-004",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "HashMap 的底层结构是什么？put 一个元素时发生了什么？",
+      "stage": "tech",
+      "action": "ask",
+      "question_id": "java-tech-001",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是数组 + 链表 + 红黑树，hash 扰动，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-001",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "为什么用红黑树而不是 AVL 树？",
+      "stage": "tech",
+      "action": "follow_up_bank",
+      "question_id": "java-tech-001",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是数组 + 链表 + 红黑树，hash 扰动，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-001",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "刚才没听你讲到「树化阈值 8」，这一块能具体说说吗？",
+      "stage": "tech",
+      "action": "follow_up_missing",
+      "question_id": "java-tech-001",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是数组 + 链表 + 红黑树，hash 扰动，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-tech-001",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "接下来聊聊你做过的项目。校园二手交易平台里你具体负责哪一块？用了哪些技术，为什么选它们？",
+      "stage": "project",
+      "action": "next_stage",
+      "question_id": "java-project-001",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我在订单模块里用 Redis 做了库存缓存，遇到超卖问题，后来用分布式锁解决，压测下单接口 QPS 从 300 提到 1200。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-project-001",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "缓存和数据库的数据怎么保证一致？",
+      "stage": "project",
+      "action": "follow_up_bank",
+      "question_id": "java-project-001",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我在订单模块里用 Redis 做了库存缓存，遇到超卖问题，后来用分布式锁解决，压测下单接口 QPS 从 300 提到 1200。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-project-001",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "校园二手交易平台开发过程中遇到最难的一个问题是什么？你是怎么定位和解决的？",
+      "stage": "project",
+      "action": "ask",
+      "question_id": "java-project-002",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我在订单模块里用 Redis 做了库存缓存，遇到超卖问题，后来用分布式锁解决，压测下单接口 QPS 从 300 提到 1200。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-project-002",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "换个方向，给你一个场景。如果让你设计一个秒杀接口，一万人同时抢一百件商品，你会怎么防止超卖？",
+      "stage": "scene",
+      "action": "next_stage",
+      "question_id": "java-scene-001",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是库存预扣 Redis 原子操作，数据库乐观锁 版本号，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-scene-001",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "刚才没听你讲到「消息队列削峰」，这一块能具体说说吗？",
+      "stage": "scene",
+      "action": "follow_up_missing",
+      "question_id": "java-scene-001",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是库存预扣 Redis 原子操作，数据库乐观锁 版本号，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "java-scene-001",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "最后问一个工作方式上的问题。最近自学的一项新技术是什么？你是怎么学的，学到什么程度？",
+      "stage": "behavior",
+      "action": "next_stage",
+      "question_id": "common-behavior-003",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是学习动机，方法，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "common-behavior-003",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "刚才没听你讲到「产出或成果」，这一块能具体说说吗？",
+      "stage": "behavior",
+      "action": "follow_up_missing",
+      "question_id": "common-behavior-003",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我觉得这个问题，然后就是学习动机，方法，应该是这样。",
+      "stage": null,
+      "action": null,
+      "question_id": "common-behavior-003",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "我这边的问题差不多了。你有什么想问我的吗？",
+      "stage": "reverse_qa",
+      "action": "reverse_qa",
+      "question_id": "reverse_qa",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    },
+    {
+      "role": "student",
+      "text": "我在订单模块里用 Redis 做了库存缓存，遇到超卖问题，后来用分布式锁解决，压测下单接口 QPS 从 300 提到 1200。",
+      "stage": null,
+      "action": null,
+      "question_id": "reverse_qa",
+      "tier": null,
+      "input_type": "text",
+      "duration_sec": null
+    },
+    {
+      "role": "interviewer",
+      "text": "这个问题入职后团队会有更具体的介绍。今天的面试就到这里，感谢你的时间。",
+      "stage": "reverse_qa",
+      "action": "answer_reverse",
+      "question_id": "reverse_qa",
+      "tier": "friendly",
+      "input_type": null,
+      "duration_sec": null
+    }
+  ],
+  "evaluations": [
+    {
+      "question_id": "self_intro",
+      "turn_index": 1,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 3.0,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 3.0,
+      "hit_points": [],
+      "missed_points": [],
+      "keywords": [
+        "校园二手交易平台"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：自我介绍只提取项目名",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-003",
+      "turn_index": 2,
+      "scores": {
+        "correctness": 2.6,
+        "depth": 2.1,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.67,
+      "hit_points": [
+        "堆 对象实例",
+        "虚拟机栈 栈帧"
+      ],
+      "missed_points": [
+        "方法区 元空间 类信息",
+        "程序计数器",
+        "本地方法栈"
+      ],
+      "keywords": [
+        "堆",
+        "对象实例",
+        "栈帧",
+        "虚拟机栈"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/5 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-003",
+      "turn_index": 3,
+      "scores": {
+        "correctness": 2.6,
+        "depth": 2.1,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.67,
+      "hit_points": [
+        "堆 对象实例",
+        "虚拟机栈 栈帧"
+      ],
+      "missed_points": [
+        "方法区 元空间 类信息",
+        "程序计数器",
+        "本地方法栈"
+      ],
+      "keywords": [
+        "堆",
+        "对象实例",
+        "栈帧",
+        "虚拟机栈"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/5 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-002",
+      "turn_index": 4,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "== 比较引用",
+        "equals 比较内容"
+      ],
+      "missed_points": [
+        "hashCode 一致性",
+        "HashMap 查找依赖 hashCode"
+      ],
+      "keywords": [
+        "==",
+        "equals",
+        "比较内容",
+        "比较引用"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-002",
+      "turn_index": 5,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "== 比较引用",
+        "equals 比较内容"
+      ],
+      "missed_points": [
+        "hashCode 一致性",
+        "HashMap 查找依赖 hashCode"
+      ],
+      "keywords": [
+        "==",
+        "equals",
+        "比较内容",
+        "比较引用"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-004",
+      "turn_index": 6,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "synchronized 关键字 JVM 实现",
+        "ReentrantLock 是类 需手动 unlock"
+      ],
+      "missed_points": [
+        "可中断 超时 公平锁",
+        "Condition 多条件"
+      ],
+      "keywords": [
+        "JVM",
+        "ReentrantLock",
+        "synchronized",
+        "unlock",
+        "关键字",
+        "实现",
+        "是类",
+        "需手动"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-004",
+      "turn_index": 7,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "synchronized 关键字 JVM 实现",
+        "ReentrantLock 是类 需手动 unlock"
+      ],
+      "missed_points": [
+        "可中断 超时 公平锁",
+        "Condition 多条件"
+      ],
+      "keywords": [
+        "JVM",
+        "ReentrantLock",
+        "synchronized",
+        "unlock",
+        "关键字",
+        "实现",
+        "是类",
+        "需手动"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-004",
+      "turn_index": 8,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "synchronized 关键字 JVM 实现",
+        "ReentrantLock 是类 需手动 unlock"
+      ],
+      "missed_points": [
+        "可中断 超时 公平锁",
+        "Condition 多条件"
+      ],
+      "keywords": [
+        "JVM",
+        "ReentrantLock",
+        "synchronized",
+        "unlock",
+        "关键字",
+        "实现",
+        "是类",
+        "需手动"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-001",
+      "turn_index": 9,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "数组 + 链表 + 红黑树",
+        "hash 扰动"
+      ],
+      "missed_points": [
+        "树化阈值 8",
+        "扩容 负载因子 0.75"
+      ],
+      "keywords": [
+        "hash",
+        "扰动",
+        "数组",
+        "红黑树",
+        "链表"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-001",
+      "turn_index": 10,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "数组 + 链表 + 红黑树",
+        "hash 扰动"
+      ],
+      "missed_points": [
+        "树化阈值 8",
+        "扩容 负载因子 0.75"
+      ],
+      "keywords": [
+        "hash",
+        "扰动",
+        "数组",
+        "红黑树",
+        "链表"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-tech-001",
+      "turn_index": 11,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "数组 + 链表 + 红黑树",
+        "hash 扰动"
+      ],
+      "missed_points": [
+        "树化阈值 8",
+        "扩容 负载因子 0.75"
+      ],
+      "keywords": [
+        "hash",
+        "扰动",
+        "数组",
+        "红黑树",
+        "链表"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-project-001",
+      "turn_index": 12,
+      "scores": {
+        "correctness": 3.4,
+        "depth": 2.9,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 3.08,
+      "hit_points": [],
+      "missed_points": [],
+      "keywords": [
+        "Redis",
+        "缓存"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 0/0 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-project-001",
+      "turn_index": 13,
+      "scores": {
+        "correctness": 3.4,
+        "depth": 2.9,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 3.08,
+      "hit_points": [],
+      "missed_points": [],
+      "keywords": [
+        "Redis",
+        "缓存"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 0/0 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-project-002",
+      "turn_index": 14,
+      "scores": {
+        "correctness": 3.4,
+        "depth": 2.9,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 3.08,
+      "hit_points": [],
+      "missed_points": [],
+      "keywords": [],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 0/0 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-scene-001",
+      "turn_index": 15,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "库存预扣 Redis 原子操作",
+        "数据库乐观锁 版本号"
+      ],
+      "missed_points": [
+        "消息队列削峰",
+        "限流"
+      ],
+      "keywords": [
+        "Redis",
+        "原子操作",
+        "库存预扣",
+        "数据库乐观锁",
+        "版本号"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "java-scene-001",
+      "turn_index": 16,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "库存预扣 Redis 原子操作",
+        "数据库乐观锁 版本号"
+      ],
+      "missed_points": [
+        "消息队列削峰",
+        "限流"
+      ],
+      "keywords": [
+        "Redis",
+        "原子操作",
+        "库存预扣",
+        "数据库乐观锁",
+        "版本号"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "common-behavior-003",
+      "turn_index": 17,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "学习动机",
+        "方法"
+      ],
+      "missed_points": [
+        "产出或成果",
+        "仍不足的地方"
+      ],
+      "keywords": [
+        "学习动机",
+        "方法"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    },
+    {
+      "question_id": "common-behavior-003",
+      "turn_index": 18,
+      "scores": {
+        "correctness": 3.0,
+        "depth": 2.5,
+        "logic": 3.0,
+        "job_fit": 3.0,
+        "fluency": 3.0
+      },
+      "overall": 2.88,
+      "hit_points": [
+        "学习动机",
+        "方法"
+      ],
+      "missed_points": [
+        "产出或成果",
+        "仍不足的地方"
+      ],
+      "keywords": [
+        "学习动机",
+        "方法"
+      ],
+      "off_topic": false,
+      "gave_up": false,
+      "comment": "占位评估：命中 2/4 个要点",
+      "evidence": []
+    }
+  ],
+  "questions": [
+    {
+      "question_id": "java-tech-003",
+      "stage": "tech",
+      "topic": "JVM",
+      "score": 2.67,
+      "follow_ups": 1
+    },
+    {
+      "question_id": "java-tech-002",
+      "stage": "tech",
+      "topic": "Java 基础",
+      "score": 2.88,
+      "follow_ups": 1
+    },
+    {
+      "question_id": "java-tech-004",
+      "stage": "tech",
+      "topic": "并发",
+      "score": 2.88,
+      "follow_ups": 2
+    },
+    {
+      "question_id": "java-tech-001",
+      "stage": "tech",
+      "topic": "集合框架",
+      "score": 2.88,
+      "follow_ups": 2
+    },
+    {
+      "question_id": "java-project-001",
+      "stage": "project",
+      "topic": "项目深挖",
+      "score": 3.08,
+      "follow_ups": 1
+    },
+    {
+      "question_id": "java-project-002",
+      "stage": "project",
+      "topic": "项目深挖",
+      "score": 3.08,
+      "follow_ups": 0
+    },
+    {
+      "question_id": "java-scene-001",
+      "stage": "scene",
+      "topic": "系统设计",
+      "score": 2.88,
+      "follow_ups": 1
+    },
+    {
+      "question_id": "common-behavior-003",
+      "stage": "behavior",
+      "topic": "学习能力",
+      "score": 2.88,
+      "follow_ups": 1
+    }
+  ],
+  "tier_trace": [
+    {
+      "after_question": 0,
+      "tier": "friendly",
+      "reason": "该岗位已练 0 次"
+    }
+  ],
+  "decisions": [
+    {
+      "question_id": "java-tech-003",
+      "action": "follow_up_bank",
+      "reason": "回答提到「堆」，按题库追问"
+    },
+    {
+      "question_id": "java-tech-003",
+      "action": "next",
+      "reason": "本题已追问 1 次，达到上限 1"
+    },
+    {
+      "question_id": "java-tech-002",
+      "action": "follow_up_missing",
+      "reason": "漏了要点「hashCode 一致性」，针对追问"
+    },
+    {
+      "question_id": "java-tech-002",
+      "action": "next",
+      "reason": "本题已追问 1 次，达到上限 1"
+    },
+    {
+      "question_id": "java-tech-004",
+      "action": "follow_up_missing",
+      "reason": "漏了要点「可中断 超时 公平锁」，针对追问"
+    },
+    {
+      "question_id": "java-tech-004",
+      "action": "follow_up_missing",
+      "reason": "漏了要点「Condition 多条件」，针对追问"
+    },
+    {
+      "question_id": "java-tech-004",
+      "action": "next",
+      "reason": "本题已追问 2 次，达到上限 2"
+    },
+    {
+      "question_id": "java-tech-001",
+      "action": "follow_up_bank",
+      "reason": "回答提到「红黑树」，按题库追问"
+    },
+    {
+      "question_id": "java-tech-001",
+      "action": "follow_up_missing",
+      "reason": "漏了要点「树化阈值 8」，针对追问"
+    },
+    {
+      "question_id": "java-tech-001",
+      "action": "next",
+      "reason": "本题已追问 2 次，达到上限 2"
+    },
+    {
+      "question_id": "java-project-001",
+      "action": "follow_up_bank",
+      "reason": "回答提到「Redis」，按题库追问"
+    },
+    {
+      "question_id": "java-project-001",
+      "action": "next",
+      "reason": "本题已追问 1 次，达到上限 1"
+    },
+    {
+      "question_id": "java-project-002",
+      "action": "next",
+      "reason": "要点基本答全，换题"
+    },
+    {
+      "question_id": "java-scene-001",
+      "action": "follow_up_missing",
+      "reason": "漏了要点「消息队列削峰」，针对追问"
+    },
+    {
+      "question_id": "java-scene-001",
+      "action": "next",
+      "reason": "本题已追问 1 次，达到上限 1"
+    },
+    {
+      "question_id": "common-behavior-003",
+      "action": "follow_up_missing",
+      "reason": "漏了要点「产出或成果」，针对追问"
+    },
+    {
+      "question_id": "common-behavior-003",
+      "action": "next",
+      "reason": "本题已追问 1 次，达到上限 1"
+    }
+  ]
+}

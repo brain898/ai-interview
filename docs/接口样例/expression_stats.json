@@ -1,0 +1,15 @@
+{
+  "char_count": 42,
+  "duration_sec": 14.6,
+  "duration_estimated": false,
+  "speed_cpm": 173,
+  "fillers": {
+    "然后": 1,
+    "就是": 1
+  },
+  "hedges": {
+    "应该": 1
+  },
+  "self_weakening": {},
+  "buzzwords": {}
+}

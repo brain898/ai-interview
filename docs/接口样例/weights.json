@@ -1,0 +1,16 @@
+{
+  "java_backend": {
+    "correctness": 0.3,
+    "depth": 0.3,
+    "logic": 0.15,
+    "job_fit": 0.15,
+    "fluency": 0.1
+  },
+  "web_frontend": {
+    "correctness": 0.3,
+    "depth": 0.2,
+    "logic": 0.15,
+    "job_fit": 0.25,
+    "fluency": 0.1
+  }
+}

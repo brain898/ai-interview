@@ -5,7 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Position = Literal["java_backend", "web_frontend", "common"]
+# 岗位 id 不写死，以 knowledge_base/positions.json 为准；题库里两个岗位共用的题写 "common"
+Position = str
 QuestionType = Literal["tech", "project", "scene", "behavior"]
 Dimension = Literal["correctness", "depth", "logic", "job_fit", "fluency"]
 
@@ -83,3 +84,110 @@ class InterviewerMessage(BaseModel):
     question_id: str | None = None
     tier: Tier
     finished: bool = False
+
+
+# ---------------------------------------------------------------- v0.2 新增（12-12）
+
+class AsrResult(BaseModel):
+    """POST /api/asr 的返回，也是 asr.transcribe() 的返回。负责人 C。"""
+    text: str
+    duration_sec: float
+    provider: str
+    latency_ms: int
+
+
+class ExpressionStats(BaseModel):
+    """表达统计，规则计算不调大模型。负责人 C。"""
+    char_count: int
+    duration_sec: float
+    duration_estimated: bool = False   # 文字输入时为 True，时长按 180 字每分钟估算
+    speed_cpm: int
+    fillers: dict[str, int] = {}
+    hedges: dict[str, int] = {}
+    self_weakening: dict[str, int] = {}
+    buzzwords: dict[str, int] = {}
+
+
+class Turn(BaseModel):
+    """对话记录里的一条。面试官和学生共用，学生的条目没有 action 和 tier。"""
+    role: Literal["interviewer", "student"]
+    text: str
+    stage: str | None = None
+    action: str | None = None
+    question_id: str | None = None
+    tier: str | None = None
+    input_type: Literal["text", "voice"] | None = None
+    duration_sec: float | None = None
+
+
+class QuestionSummary(BaseModel):
+    """一道主问题（含它的追问）的结果。"""
+    question_id: str
+    stage: str
+    topic: str
+    score: float
+    follow_ups: int
+
+
+class TierChange(BaseModel):
+    after_question: int
+    tier: Tier
+    reason: str
+
+
+class Decision(BaseModel):
+    question_id: str
+    action: str
+    reason: str
+
+
+class SessionRecord(BaseModel):
+    """一场面试的完整记录。GET /api/interviews/{id} 返回它，build_report() 吃它。"""
+    session_id: str
+    position: str
+    created_at: str
+    finished: bool
+    stage: str
+    tier: Tier
+    turns: list[Turn]
+    evaluations: list[TurnEvaluation]
+    questions: list[QuestionSummary]
+    tier_trace: list[TierChange]
+    decisions: list[Decision]
+
+
+class Problem(BaseModel):
+    question_id: str
+    quote: str
+    issue: str
+
+
+class Suggestion(BaseModel):
+    priority: Literal["P0", "P1", "P2"]
+    text: str
+
+
+class PerQuestion(BaseModel):
+    question_id: str
+    question: str
+    topic: str
+    score: float
+    comment: str
+
+
+class Report(BaseModel):
+    """评估报告。负责人 D。"""
+    report_id: str
+    session_id: str
+    position: str
+    created_at: str
+    total_score: int = Field(ge=0, le=100)
+    dimension_scores: dict[str, float]
+    weights: dict[str, float]
+    tier_trace: list[TierChange]
+    highlights: list[str]
+    problems: list[Problem] = Field(max_length=5)
+    suggestions: list[Suggestion]
+    per_question: list[PerQuestion]
+    weak_topics: list[str]
+    degraded: bool = False   # 汇总那次大模型调用失败、只用逐题结果拼出来的报告为 True

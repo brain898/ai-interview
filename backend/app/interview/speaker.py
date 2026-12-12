@@ -6,14 +6,17 @@
 """
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 
 from .. import llm
+from ..config import POSITIONS_FILE
 
 log = logging.getLogger(__name__)
 
-POSITION_NAMES = {"java_backend": "Java 后端开发", "web_frontend": "Web 前端开发"}
+# 岗位 id 到中文名，从 knowledge_base/positions.json 读，见 docs/接口约定.md 第一节第 0 条
+POSITION_NAMES = {p["id"]: p["name"] for p in json.loads(POSITIONS_FILE.read_text(encoding="utf-8"))}
 
 
 @dataclass

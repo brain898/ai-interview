@@ -1,0 +1,4 @@
+[
+  {"id": "java_backend", "name": "Java 后端开发", "prefix": "java"},
+  {"id": "web_frontend", "name": "Web 前端开发", "prefix": "fe"}
+]

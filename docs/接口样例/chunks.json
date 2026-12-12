@@ -1,0 +1,11 @@
+[
+  {
+    "chunk_id": "java_backend/JVM.md#JVM 内存结构#核心讲解",
+    "position": "java_backend",
+    "topic": "JVM",
+    "section": "核心讲解",
+    "text": "JVM 运行时数据区分为线程共享的堆、方法区（JDK 8 起由元空间实现），以及线程私有的虚拟机栈、本地方法栈和程序计数器……",
+    "score": 0.81,
+    "source": "knowledge_base/knowledge/java_backend/JVM.md"
+  }
+]
