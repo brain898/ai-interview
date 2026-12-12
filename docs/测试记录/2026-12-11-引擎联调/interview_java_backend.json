@@ -1,0 +1,405 @@
+{
+ "position": "java_backend",
+ "turns": [
+  [
+   "面试官",
+   "self_intro",
+   "open",
+   "friendly",
+   "你好，我是负责Java后端开发方向的面试官。今天大概会聊三十分钟左右，先请你做个自我介绍吧。"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "我是浙江工商大学软件工程大二的学生，做过一个「校园二手交易平台」项目，后端用 Spring Boot 和 MySQL，我负责订单模块，想找 Java 后端实习。"
+  ],
+  [
+   "面试官",
+   "tech",
+   "next_stage",
+   "friendly",
+   "好的，那我们进入技术问题环节。先问一个Java基础的吧，== 和 equals 有什么区别？另外，重写 equals 的时候为什么通常要同时重写 hashCode？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "底层是数组加链表，链表太长会转成红黑树。put 的时候先算 hash 找到桶的位置。"
+  ],
+  [
+   "面试官",
+   "tech",
+   "follow_up_missing",
+   "friendly",
+   "嗯，你讲的是 HashMap 的底层结构。不过我上一个问题是 == 和 equals 的区别，你还没说到 == 这块，能再具体说说吗？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "tech",
+   "ask",
+   "friendly",
+   "没关系，那我们先换个方向。说说 synchronized 和 ReentrantLock 有什么区别？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "tech",
+   "follow_up_missing",
+   "friendly",
+   "你提到选方案看性能，那具体到 synchronized，你知道它在 JVM 层面是怎么实现的吗？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "tech",
+   "follow_up_missing",
+   "friendly",
+   "嗯，我问的是 synchronized 在 JVM 里是怎么实现的，这块你能讲讲吗？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "tech",
+   "ask",
+   "friendly",
+   "没关系，那我们先换个方向。说一下 JVM 运行时数据区分为哪几块，各自存什么。"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "tech",
+   "follow_up_missing",
+   "friendly",
+   "你提到运行时数据区，那堆里主要放的是什么，能具体说说吗？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "tech",
+   "ask",
+   "friendly",
+   "好，那换个话题。MySQL 的索引为什么用 B+ 树，而不是别的结构呢？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "tech",
+   "follow_up_missing",
+   "friendly",
+   "嗯，你提到性能和可维护性，那从磁盘 IO 的角度想想，B+ 树相比二叉树，树的高度有什么特点？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "project",
+   "next_stage",
+   "friendly",
+   "好，那咱们聊聊你做过的东西吧。校园二手交易平台那个项目，你具体负责哪一块，用了哪些技术，为什么选它们？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "project",
+   "ask",
+   "friendly",
+   "嗯，那我们说说项目里实际碰到的问题吧。你开发过程中遇到最难的一个问题是什么，当时是怎么定位和解决的？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "scene",
+   "next_stage",
+   "friendly",
+   "好，我们换个场景来聊聊。如果让你设计一个秒杀接口，一万人同时抢一百件商品，你会怎么防止超卖？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "scene",
+   "follow_up_missing",
+   "friendly",
+   "没关系，咱们往细里说一点。你提到防超卖，那库存这块你打算放在哪里扣减，具体怎么保证同一件商品不会被多个人同时扣掉？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "behavior",
+   "next_stage",
+   "friendly",
+   "行，技术这块咱们先放一放。我想了解一下你平时跟人协作的情况，讲一次你和队友意见不一致的经历吧，最后是怎么处理的？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "behavior",
+   "follow_up_missing",
+   "friendly",
+   "嗯，我需要你讲一个具体发生过的例子。当时是什么情况，你和队友各自的想法是什么？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "这个我了解一些，大概就是根据场景选合适的方案，我觉得主要看性能和可维护性吧。"
+  ],
+  [
+   "面试官",
+   "reverse_qa",
+   "reverse_qa",
+   "friendly",
+   "好，那我这边问题问得差不多了。你有没有什么想了解的，关于我们团队或者这个实习岗位的？"
+  ],
+  [
+   "学生",
+   "",
+   "",
+   "",
+   "请问团队平时用什么技术栈？实习生一般会做什么？"
+  ],
+  [
+   "面试官",
+   "reverse_qa",
+   "answer_reverse",
+   "friendly",
+   "我们后端主要是 Java 加 Spring Cloud 这套，中间件会用到 Redis、Kafka 这些。实习生一般会先跟着做业务模块的开发，慢慢参与一些小的需求。今天先聊到这儿，谢谢你抽时间过来。"
+  ]
+ ],
+ "latency_sec": [
+  2.68,
+  1.18,
+  1.01,
+  1.05,
+  1.11,
+  0.99,
+  1.07,
+  0.99,
+  0.97,
+  1.13,
+  0.97,
+  1.05,
+  1.03,
+  1.49,
+  1.21,
+  0.92,
+  1.09,
+  1.25
+ ],
+ "decisions": [
+  {
+   "question_id": "java-tech-002",
+   "action": "follow_up_missing",
+   "reason": "漏了要点「== 比较引用」，针对追问"
+  },
+  {
+   "question_id": "java-tech-002",
+   "action": "next",
+   "reason": "本题已追问 1 次，达到上限 1"
+  },
+  {
+   "question_id": "java-tech-004",
+   "action": "follow_up_missing",
+   "reason": "漏了要点「synchronized 关键字 JVM 实现」，针对追问"
+  },
+  {
+   "question_id": "java-tech-004",
+   "action": "follow_up_missing",
+   "reason": "漏了要点「synchronized 关键字 JVM 实现」，针对追问"
+  },
+  {
+   "question_id": "java-tech-004",
+   "action": "next",
+   "reason": "本题已追问 2 次，达到上限 2"
+  },
+  {
+   "question_id": "java-tech-003",
+   "action": "follow_up_missing",
+   "reason": "漏了要点「堆 对象实例」，针对追问"
+  },
+  {
+   "question_id": "java-tech-003",
+   "action": "next",
+   "reason": "本题已追问 1 次，达到上限 1"
+  },
+  {
+   "question_id": "java-tech-005",
+   "action": "follow_up_missing",
+   "reason": "漏了要点「树高低 磁盘 IO 少」，针对追问"
+  },
+  {
+   "question_id": "java-tech-005",
+   "action": "next",
+   "reason": "本题已追问 1 次，达到上限 1"
+  },
+  {
+   "question_id": "java-project-001",
+   "action": "next",
+   "reason": "要点基本答全，换题"
+  },
+  {
+   "question_id": "java-project-002",
+   "action": "next",
+   "reason": "要点基本答全，换题"
+  },
+  {
+   "question_id": "java-scene-001",
+   "action": "follow_up_missing",
+   "reason": "漏了要点「库存预扣 Redis 原子操作」，针对追问"
+  },
+  {
+   "question_id": "java-scene-001",
+   "action": "next",
+   "reason": "本题已追问 1 次，达到上限 1"
+  },
+  {
+   "question_id": "common-behavior-001",
+   "action": "follow_up_missing",
+   "reason": "漏了要点「具体情境」，针对追问"
+  },
+  {
+   "question_id": "common-behavior-001",
+   "action": "next",
+   "reason": "本题已追问 1 次，达到上限 1"
+  }
+ ],
+ "questions": [
+  {
+   "question_id": "java-tech-002",
+   "stage": "tech",
+   "topic": "Java 基础",
+   "score": 2.0,
+   "follow_ups": 1
+  },
+  {
+   "question_id": "java-tech-004",
+   "stage": "tech",
+   "topic": "并发",
+   "score": 2.0,
+   "follow_ups": 2
+  },
+  {
+   "question_id": "java-tech-003",
+   "stage": "tech",
+   "topic": "JVM",
+   "score": 2.0,
+   "follow_ups": 1
+  },
+  {
+   "question_id": "java-tech-005",
+   "stage": "tech",
+   "topic": "MySQL",
+   "score": 2.0,
+   "follow_ups": 1
+  },
+  {
+   "question_id": "java-project-001",
+   "stage": "project",
+   "topic": "项目深挖",
+   "score": 3.08,
+   "follow_ups": 0
+  },
+  {
+   "question_id": "java-project-002",
+   "stage": "project",
+   "topic": "项目深挖",
+   "score": 3.08,
+   "follow_ups": 0
+  },
+  {
+   "question_id": "java-scene-001",
+   "stage": "scene",
+   "topic": "系统设计",
+   "score": 2.0,
+   "follow_ups": 1
+  },
+  {
+   "question_id": "common-behavior-001",
+   "stage": "behavior",
+   "topic": "团队协作",
+   "score": 2.0,
+   "follow_ups": 1
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "time": "2026-12-11T05:09:58-05:00",
+ "whisper_load_sec": 6.35,
+ "rows": [
+  {
+   "provider": "qwen3-asr-flash",
+   "id": "s1",
+   "text": "HashMap 底层是数组加链表，链表长度超过八并且数组长度达到六十四的时候会转成红黑树。put 的时候先算 key 的 hash code，再做扰动，然后定位到桶。",
+   "latency_sec": 1.96,
+   "audio_sec": 16.3,
+   "cer": 0.0141,
+   "term_hit": 5,
+   "term_total": 6
+  },
+  {
+   "provider": "qwen3-asr-flash",
+   "id": "s2",
+   "text": "我们项目前端用的是Vue3加Vite，状态管理用Pinia，接口请求封装了axios，后端是Spring Boot，缓存用了Redis。",
+   "latency_sec": 1.52,
+   "audio_sec": 12.5,
+   "cer": 0.0,
+   "term_hit": 8,
+   "term_total": 8
+  },
+  {
+   "provider": "qwen3-asr-flash",
+   "id": "s3",
+   "text": "浏览器的事件循环里，同步代码先执行，然后清空微任务队列，比如 Promise 的 then 回调，再执行下一个宏任务，比如 setTimeout。",
+   "latency_sec": 1.87,
+   "audio_sec": 13.6,
+   "cer": 0.0,
+   "term_hit": 3,
+   "term_total": 3
+  },
+  {
+   "provider": "qwen3-asr-flash",
+   "id": "s4",
+   "text": "嗯，这个问题我理解的话，就是，呃，MySQL的索引用B加树，主要是因为树比较矮，磁盘IO次数少，然后叶子节点之间有链表，范围查询比较快。",
+   "latency_sec": 2.88,
+   "audio_sec": 17.2,
+   "cer": 0.0169,
+   "term_hit": 2,
+   "term_total": 3
+  },
+  {
+   "provider": "whisper-large-v3 (cuda)",
+   "id": "s1",
+   "text": "HashMap底层是数组加链表,链表长度超过8并且数组长度达到64的时候会转成红黑数。Put的时候先算Key的HashCode,再做扰动,然后定位倒筒。",
+   "latency_sec": 3.67,
+   "audio_sec": 16.3,
+   "cer": 0.0423,
+   "term_hit": 6,
+   "term_total": 6
+  },
+  {
+   "provider": "whisper-large-v3 (cuda)",
+   "id": "s2",
+   "text": "我们项目前端用的是v3加vit,状态管理用pinnear,接口请求封装了axios,后端是spring boot,缓存用了redis。",
+   "latency_sec": 1.15,
+   "audio_sec": 12.5,
+   "cer": 0.0968,
+   "term_hit": 5,
+   "term_total": 8
+  },
+  {
+   "provider": "whisper-large-v3 (cuda)",
+   "id": "s3",
+   "text": "浏览器的事件循环里,同步代码先执行,然后清空微任务队列,比如promise the then回调,再执行下一个红任务,比如set timeout。",
+   "latency_sec": 1.29,
+   "audio_sec": 13.6,
+   "cer": 0.0645,
+   "term_hit": 3,
+   "term_total": 3
+  },
+  {
+   "provider": "whisper-large-v3 (cuda)",
+   "id": "s4",
+   "text": "嗯,这个问题我理解的话,就是,呃,MySQL的索引用币加数,主要是因为数比较矮,磁盘IO次数少,然后叶子节点之间有链表,范围查询比较快。",
+   "latency_sec": 1.49,
+   "audio_sec": 17.2,
+   "cer": 0.0678,
+   "term_hit": 2,
+   "term_total": 3
+  }
+ ]
+}
