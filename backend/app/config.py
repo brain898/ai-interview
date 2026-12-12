@@ -1,0 +1,39 @@
+"""读取配置。优先读环境变量，其次读仓库根目录的 .env。"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+KNOWLEDGE_BASE_DIR = REPO_ROOT / "knowledge_base"
+QUESTION_BANK_DIR = KNOWLEDGE_BASE_DIR / "question_bank"
+
+
+def _load_dotenv(path: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    if not path.exists():
+        return values
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+_DOTENV = _load_dotenv(REPO_ROOT / ".env")
+
+
+def get(key: str, default: str = "") -> str:
+    return os.environ.get(key) or _DOTENV.get(key) or default
+
+
+class Settings:
+    llm_base_url = get("LLM_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
+    llm_api_key = get("LLM_API_KEY") or get("DASHSCOPE_API_KEY")
+    llm_model = get("LLM_MODEL", "deepseek-v4.1-flash")
+    llm_use_proxy = get("LLM_USE_PROXY", "false").lower() == "true"
+
+
+settings = Settings()
