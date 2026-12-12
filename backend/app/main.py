@@ -22,7 +22,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
                    allow_methods=["*"], allow_headers=["*"])
 
 BANK = QuestionBank.load()
-# 面试记录先放内存，重启就没了。存 SQLite 由报告模块（负责人 D）接手时一起做。
+# 面试记录先放内存，重启就没了。存 SQLite 由报告模块（负责人项旭）接手时一起做。
 SESSIONS: dict[str, InterviewSession] = {}
 
 
@@ -71,7 +71,7 @@ def start_interview(req: StartRequest):
         raise HTTPException(400, f"岗位 {req.position} 不存在，可选：{list(POSITION_NAMES)}")
     if req.mode != "mock":
         raise HTTPException(400, "专项练习模式还没做，目前只支持 mock")
-    # TODO(D)：从历史记录读该用户在该岗位练过几次、上次的薄弱考点
+    # TODO(项旭)：从历史记录读该用户在该岗位练过几次、上次的薄弱考点
     s = InterviewSession(position=req.position, bank=BANK, evaluator=KeywordEvaluator(),
                          speaker=LLMSpeaker(), pressure=req.pressure)
     SESSIONS[s.session_id] = s

@@ -89,7 +89,7 @@ class InterviewerMessage(BaseModel):
 # ---------------------------------------------------------------- v0.2 新增（12-12）
 
 class AsrResult(BaseModel):
-    """POST /api/asr 的返回，也是 asr.transcribe() 的返回。负责人 C。"""
+    """POST /api/asr 的返回，也是 asr.transcribe() 的返回。负责人杨智瑜。"""
     text: str
     duration_sec: float
     provider: str
@@ -97,7 +97,7 @@ class AsrResult(BaseModel):
 
 
 class ExpressionStats(BaseModel):
-    """表达统计，规则计算不调大模型。负责人 C。"""
+    """表达统计，规则计算不调大模型。负责人杨智瑜。"""
     char_count: int
     duration_sec: float
     duration_estimated: bool = False   # 文字输入时为 True，时长按 180 字每分钟估算
@@ -176,7 +176,7 @@ class PerQuestion(BaseModel):
 
 
 class Report(BaseModel):
-    """评估报告。负责人 D。"""
+    """评估报告。负责人项旭。"""
     report_id: str
     session_id: str
     position: str

@@ -1,5 +1,5 @@
 <script setup>
-// 骨架版：选岗位 → 文字面试 → 结束。语音输入（C）、报告页（D）在此基础上加。
+// 骨架版：选岗位 → 文字面试 → 结束。语音输入（杨智瑜）、报告页（项旭）在此基础上加。
 import { ref, nextTick, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from './api'

@@ -14,12 +14,12 @@ AI 模拟面试网页：学生选岗位，和 AI 面试官用文字或语音面�
 
 | 负责人 | GitHub | 后端 | 前端页面 | 其他 |
 | --- | --- | --- | --- | --- |
-| 文哲 | brain898 | `backend/app/interview/`、`backend/app/main.py`、`backend/app/llm.py`、`backend/app/config.py` | `pages/interview/` | `docs/接口约定.md`、本文件、合并 PR |
-| B | MSN77559 | `backend/app/rag/` | `frontend/src/pages/questions/` | `knowledge_base/` |
-| C | yzy66767 | `backend/app/asr/` | 前端骨架（路由、布局、`src/styles/`、`src/components/common/`）、`pages/home/`、录音组件 `src/components/voice/` | 无 |
-| D | xiangxu513 | `backend/app/evaluation/`、`backend/app/storage/` | `pages/report/`、`pages/history/` | `docs/测试记录/` |
+| 叶文哲 | brain898 | `backend/app/interview/`、`backend/app/main.py`、`backend/app/llm.py`、`backend/app/config.py` | `pages/interview/` | `docs/接口约定.md`、本文件、合并 PR |
+| 杨礼 | MSN77559 | `backend/app/rag/` | `frontend/src/pages/questions/` | `knowledge_base/` |
+| 杨智瑜 | yzy66767 | `backend/app/asr/` | 前端骨架（路由、布局、`src/styles/`、`src/components/common/`）、`pages/home/`、录音组件 `src/components/voice/` | 无 |
+| 项旭 | xiangxu513 | `backend/app/evaluation/`、`backend/app/storage/` | `pages/report/`、`pages/history/` | `docs/测试记录/` |
 
-`backend/app/schemas.py` 是大家共用的数据格式，改它要同时改 `docs/接口约定.md` 和 `docs/接口样例/`，并且由文哲审。
+`backend/app/schemas.py` 是大家共用的数据格式，改它要同时改 `docs/接口约定.md` 和 `docs/接口样例/`，并且由叶文哲审。
 
 ## 开发前先读
 
@@ -41,7 +41,7 @@ AI 模拟面试网页：学生选岗位，和 AI 面试官用文字或语音面�
 1. 每天开工前 `git pull`，拿到 main 的最新代码。
 2. 新建自己的分支：`git checkout -b <GitHub用户名>/<做什么>`，例：`MSN77559/java-question-bank`。
 3. 小步提交，一次提交只做一件事。提交信息用中文写清做了什么，例：`题库：补充 Java 集合框架 8 道题`。
-4. 推到 GitHub 后开 Pull Request 合到 main，文哲审完合并。不要直接推 main。
+4. 推到 GitHub 后开 Pull Request 合到 main，叶文哲审完合并。不要直接推 main。
 5. 用自己的账号提交，提交记录是评分依据之一。
 
 ## 怎么算做完
