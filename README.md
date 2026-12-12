@@ -36,9 +36,14 @@ backend/
   tests/               单元测试
 frontend/              网页
 knowledge_base/
+  positions.json       岗位清单
   question_bank/       题库（JSON）
   knowledge/           知识库（Markdown）
+AGENTS.md              协作规则：谁负责哪里、Git 流程、怎么算做完（AI 工具也读它）
 docs/                  过程文档
+  接口约定.md          模块之间的数据格式和接口，开发前先读
+  前端规范.md          页面结构、视觉规则、各页面做什么
+  接口样例/            各数据格式的样例 JSON，开发时当假数据用
 scripts/               联调脚本、语音识别实测
 ```
 
