@@ -15,6 +15,9 @@ STAGES: list[tuple[str, str | None, int]] = [
     ("reverse_qa", None, 1),
 ]
 
+# 一场面试每种题型至少要有几道题，开始面试前按它检查题量。由上面的 STAGES 算出来，不单独维护。
+QUOTAS: dict[str, int] = {qtype: n for _, qtype, n in STAGES if qtype}
+
 STAGE_NAMES = {
     "self_intro": "自我介绍",
     "tech": "技术问题",

@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from . import llm
 from .config import settings
 from .evaluation.placeholder import KeywordEvaluator
+from .interview import rules
 from .interview.engine import InterviewSession
 from .interview.question_bank import QuestionBank
 from .interview.speaker import POSITION_NAMES, LLMSpeaker
@@ -24,6 +25,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
 BANK = QuestionBank.load()
 # 面试记录先放内存，重启就没了。存 SQLite 由报告模块（负责人项旭）接手时一起做。
 SESSIONS: dict[str, InterviewSession] = {}
+QTYPE_NAMES = {"tech": "技术题", "project": "项目深挖模板", "scene": "场景题", "behavior": "行为题"}
 
 
 @app.get("/api/health")
@@ -71,6 +73,11 @@ def start_interview(req: StartRequest):
         raise HTTPException(400, f"岗位 {req.position} 不存在，可选：{list(POSITION_NAMES)}")
     if req.mode != "mock":
         raise HTTPException(400, "专项练习模式还没做，目前只支持 mock")
+    lacking = BANK.shortage(req.position, rules.QUOTAS)
+    if lacking:
+        parts = "，".join(f"{QTYPE_NAMES.get(t, t)}有 {have} 道、需要 {need} 道"
+                         for t, (have, need) in lacking.items())
+        raise HTTPException(409, f"{POSITION_NAMES[req.position]}的题库不够面一场：{parts}")
     # TODO(项旭)：从历史记录读该用户在该岗位练过几次、上次的薄弱考点
     s = InterviewSession(position=req.position, bank=BANK, evaluator=KeywordEvaluator(),
                          speaker=LLMSpeaker(), pressure=req.pressure)
