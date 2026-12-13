@@ -26,6 +26,21 @@ class QuestionBank:
             raise ValueError(f"题库里有重复的 id：{sorted(dup)}")
         return cls(questions)
 
+    def shortage(self, position: str, quotas: dict[str, int]) -> dict[str, tuple[int, int]]:
+        """检查某个岗位的题够不够面一场。
+
+        quotas 是每种题型一场要问几道，例 {"tech": 4, "project": 2}。
+        返回不够的题型：{题型: (现有数量, 需要数量)}，全部够就返回空字典。
+        和 pick() 一样，岗位自己的题和共用题（common）都算。不看难度，因为 pick() 难度范围内没题时会放宽。
+        """
+        positions = {position, "common"}
+        lacking: dict[str, tuple[int, int]] = {}
+        for qtype, need in quotas.items():
+            have = sum(1 for q in self.questions if q.type == qtype and q.position in positions)
+            if have < need:
+                lacking[qtype] = (have, need)
+        return lacking
+
     def pick(self, *, position: str, qtype: str, difficulty: tuple[int, int],
              exclude: set[str], prefer_topics: list[str] | None = None,
              rng: random.Random | None = None) -> Question | None:
