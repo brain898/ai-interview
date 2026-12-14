@@ -1,0 +1,37 @@
+:root {
+  --primary: #409eff;
+  --el-color-primary: var(--primary);
+  --paper: var(--el-bg-color);
+  --ink: var(--el-text-color-primary);
+  --muted: var(--el-text-color-regular);
+  --line: var(--el-border-color-lighter);
+  --tint: var(--el-color-primary-light-9);
+  --surface: color-mix(in srgb, var(--tint) 48%, var(--el-fill-color-lighter));
+  --font-title: 22px;
+  --font-body: 15px;
+  --font-small: 13px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --side-width: 224px;
+  --radius: 16px;
+  --shadow: 0 8px 24px color-mix(in srgb, var(--el-text-color-regular) 6%, transparent);
+  --shadow-active: 0 16px 32px color-mix(in srgb, var(--primary) 16%, transparent);
+  --el-font-size-base: var(--font-body);
+  --el-font-size-small: var(--font-small);
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--surface);
+  font: var(--font-body)/1.6 system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font-family: inherit; }
+.el-button { font-size: var(--font-body); }
