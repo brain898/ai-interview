@@ -98,9 +98,10 @@ def get_session_user(session_id: str) -> str | None:
 
 
 def count_sessions(user_id: str, position: str) -> int:
+    # 只统计真正完成的面试；开始后直接退出不能把下一场推到更高难度。
     with _connect() as conn:
         row = conn.execute(
-            "SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND position = ?",
+            "SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND position = ? AND finished = 1",
             (user_id or "anonymous", position),
         ).fetchone()
     return int(row["n"])
@@ -150,11 +151,12 @@ def get_report_by_session(session_id: str) -> dict | None:
 
 
 def list_history(user_id: str, position: str | None = None) -> list[dict]:
+    # 已结束但还没生成报告的面试也要出现在历史里；报告字段允许为空。
     sql = """
         SELECT s.session_id, r.report_id, s.position, s.created_at, r.total_score
         FROM sessions s
-        JOIN reports r ON r.session_id = s.session_id
-        WHERE s.user_id = ?
+        LEFT JOIN reports r ON r.session_id = s.session_id
+        WHERE s.user_id = ? AND s.finished = 1
     """
     params: list[str] = [(user_id or "anonymous").strip() or "anonymous"]
     if position:
@@ -168,7 +170,7 @@ def list_history(user_id: str, position: str | None = None) -> list[dict]:
         "report_id": row["report_id"],
         "position": row["position"],
         "created_at": row["created_at"],
-        "total_score": int(row["total_score"]),
+        "total_score": int(row["total_score"]) if row["total_score"] is not None else None,
     } for row in rows]
 
 

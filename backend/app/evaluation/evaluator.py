@@ -27,7 +27,7 @@ SYSTEM_PROMPT = """你是模拟面试的逐题评估老师，只根据这一轮�
 - hit_points 和 missed_points 对应题目参考要点；missed_points 按重要程度排序。
 - keywords 是回答里出现的技术词和项目名；evidence 是支撑打分的原句，必须能在回答原文中找到。
 - off_topic 表示回答与问题无关，自我介绍也要判断；gave_up 表示学生说不会、不清楚或基本没答。
-- comment 用一句中文说清主要问题和亮点，不要编造回答里没有的内容。
+- comment 用 2-4 句中文：先指出答得好的地方或最突出的问题，再说明缺少的关键点或原因，最后给 1 条具体、可执行的改进建议（例如先给结论再展开、补充某个机制、按“背景—做法—结果”重讲项目）。不要只写“不错/需加强”，不要编造回答里没有的内容。
 - 不要参考面试官的对话历史，不要评价面试官。"""
 
 # 让模型输出一个固定结构，便于校验。
@@ -128,7 +128,7 @@ class LLMEvaluator:
             {"role": "system", "content": SYSTEM_PROMPT + "\n\n输出结构：\n" + RESULT_SHAPE},
             {"role": "user", "content": "请评估这一轮回答：\n" + json.dumps(context, ensure_ascii=False)},
         ]
-        return llm.chat_json(messages, temperature=0.1, max_tokens=900, timeout=30)
+        return llm.chat_json(messages, temperature=0.1, max_tokens=1200, timeout=30)
 
     def _parse(self, data: Any, question: Question, answer: Answer) -> TurnEvaluation:
         if not isinstance(data, dict):
@@ -159,6 +159,6 @@ class LLMEvaluator:
             keywords=keywords,
             off_topic=_bool(data.get("off_topic"), "off_topic"),
             gave_up=_bool(data.get("gave_up"), "gave_up"),
-            comment=str(data.get("comment", "")).strip()[:300],
+            comment=str(data.get("comment", "")).strip()[:600],
             evidence=evidence,
         )

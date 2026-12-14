@@ -32,7 +32,8 @@ SUMMARY_PROMPT = """你是模拟面试的报告分析老师。请根据逐题评
 要求：
 - problems 最多 5 条；每条 quote 必须逐字摘自对应学生的回答，不能改写或编造。
 - question_id 必须来自给定的题目列表。
-- 没有 P0 就不写 P0，不硬凑；建议要具体，能直接用于下一轮练习。
+- issue 要写清具体漏了什么、说错什么或结构哪里有问题，并说明它如何影响回答效果；不要只写“不够深入”“需要加强”。
+- suggestions 最多 5 条；每条要说明先做什么、补什么、怎么练，至少包含一个可以直接执行的动作。P0 只给最关键的问题，没有 P0 就不写 P0。
 - highlights 必须来自真实回答，不要空泛夸赞。"""
 
 
@@ -114,10 +115,14 @@ def _answers_by_question(pairs: list[tuple[TurnEvaluation, Any]]) -> dict[str, s
 
 def _clean_comment(comment: str) -> str:
     text = (comment or "").strip()
-    for prefix in ("占位评估：", "[兜底]"):
-        if text.startswith(prefix):
-            text = text[len(prefix):].strip()
-    return text[:200]
+    while True:
+        for prefix in ("占位评估：", "[兜底]"):
+            if text.startswith(prefix):
+                text = text[len(prefix):].strip()
+                break
+        else:
+            break
+    return text[:600]
 
 
 def _dimension_scores(evaluations: list[TurnEvaluation]) -> dict[str, float]:
@@ -151,7 +156,7 @@ def _per_question(record: SessionRecord, texts: dict[str, str],
             "question": texts.get(q.question_id, ""),
             "topic": topic,
             "score": round(q.score, 2),
-            "comment": "；".join(comments.get(q.question_id, []))[:300],
+            "comment": "\n".join(comments.get(q.question_id, []))[:1200],
         })
     return result
 
@@ -171,11 +176,12 @@ def _fallback_problems(record: SessionRecord, pairs: list[tuple[TurnEvaluation, 
             quote = ev.evidence[0] if ev.evidence and ev.evidence[0] in answer else answer[:100]
             parts = []
             if ev.gave_up:
-                parts.append("没有作答")
+                parts.append("没有作答，无法体现掌握程度")
             elif ev.off_topic:
                 parts.append("回答与问题无关")
             if ev.missed_points:
-                parts.append("漏掉要点：" + "、".join(ev.missed_points[:3]))
+                parts.append("漏掉要点：" + "、".join(ev.missed_points[:3])
+                             + "，导致回答缺少关键细节")
             issue = "；".join(parts) or _clean_comment(ev.comment) or "回答不完整，需要补充细节"
             worst[ev.question_id] = (ev, quote, issue)  # type: ignore[assignment]
     ordered = sorted(worst.items(), key=lambda item: item[1][0].overall)[:limit]
@@ -206,11 +212,12 @@ def _fallback_suggestions(per_question: list[dict], pairs: list[tuple[TurnEvalua
         ev = min(evs, key=lambda x: x.overall)
         parts: list[str] = []
         if ev.gave_up:
-            parts.append("不要直接说不会，先尝试分点回答")
+            parts.append("先复述题目，按“结论—要点—例子”分点回答；不会的部分标出来，先讲清掌握的内容")
         if ev.off_topic:
-            parts.append("回答要紧扣题目，先回应问题本身")
+            parts.append("先复述并正面回答问题，再补充相关经历，检查每句话是否在回应题目")
         if ev.missed_points:
-            parts.append("补齐：" + "、".join(ev.missed_points[:3]))
+            parts.append("补齐：" + "、".join(ev.missed_points[:3])
+                         + "；先用自己的话复述每个要点的作用，再结合一个项目例子说明")
         if not parts:
             continue
         text = f"复习「{item['topic']}」：" + "；".join(parts)
@@ -273,7 +280,7 @@ def _parse_summary(data: Any, known_ids: set[str], answers: dict[str, str]
             raise ValueError("problems 字段不合法")
         if quote not in answers.get(qid, ""):
             raise ValueError("problems 的 quote 不是学生原话")
-        problems.append(Problem(question_id=qid, quote=quote, issue=issue[:200]))
+        problems.append(Problem(question_id=qid, quote=quote, issue=issue[:500]))
         if len(problems) >= 5:
             break
 
@@ -285,7 +292,7 @@ def _parse_summary(data: Any, known_ids: set[str], answers: dict[str, str]
         text = str(item.get("text", "")).strip()
         if priority not in ("P0", "P1", "P2") or not text:
             raise ValueError("suggestions 字段不合法")
-        suggestions.append(Suggestion(priority=priority, text=text[:300]))
+        suggestions.append(Suggestion(priority=priority, text=text[:600]))
         if len(suggestions) >= 5:
             break
     return highlights, problems, suggestions
@@ -299,7 +306,7 @@ def _llm_summary(record: SessionRecord, per_question: list[dict], texts: dict[st
         {"role": "system", "content": SUMMARY_PROMPT},
         {"role": "user", "content": "请分析这场面试：\n" + json.dumps(payload, ensure_ascii=False)},
     ]
-    data = llm.chat_json(messages, temperature=0.2, max_tokens=1200, timeout=25)
+    data = llm.chat_json(messages, temperature=0.2, max_tokens=1800, timeout=25)
     return _parse_summary(data, known_ids, answers)
 
 

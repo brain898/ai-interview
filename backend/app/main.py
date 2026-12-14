@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,10 +15,10 @@ from .config import settings
 from .evaluation.evaluator import LLMEvaluator
 from .evaluation.routes import router as report_router
 from .interview import rules
-from .interview.engine import InterviewSession
+from .interview.engine import InterviewSession, QuestionRecord, SELF_INTRO
 from .interview.question_bank import QuestionBank
 from .interview.speaker import POSITION_NAMES, LLMSpeaker
-from .schemas import Answer, InterviewerMessage
+from .schemas import Answer, InterviewerMessage, Question, TurnEvaluation
 from .storage import db as store
 
 logging.basicConfig(level=logging.INFO)
@@ -100,10 +101,97 @@ def start_interview(req: StartRequest):
     return MessageResponse(session_id=s.session_id, message=opening)
 
 
+_STAGE_QTYPES = {"tech": "tech", "project": "project", "scene": "scene", "behavior": "behavior"}
+
+
+def _question_for_snapshot(data: dict, records: list[QuestionRecord],
+                           project_hooks: list[str]) -> Question | None:
+    """从最后一条面试官消息恢复当前题目，项目题要还原已经替换进去的项目名。"""
+    turns = data.get("turns", [])
+    last = next((t for t in reversed(turns) if t.get("role") == "interviewer"), None)
+    qid = last.get("question_id") if last else None
+    if qid == "self_intro":
+        return SELF_INTRO
+    if qid == "reverse_qa":
+        return Question(id="reverse_qa", position="common", type="behavior", topic="反问",
+                        difficulty=1, question="你有什么想问我的吗？")
+    if not qid:
+        return None
+    bank_q = BANK.by_id.get(qid)
+    if bank_q is None:
+        return Question(id=qid, position=data.get("position", ""),
+                        type=_STAGE_QTYPES.get(data.get("stage", ""), "behavior"),
+                        topic=records[-1].topic if records else "", difficulty=2,
+                        question=(last.get("text") if last else "") or "请继续回答")
+    if "{project}" in bank_q.question:
+        used = max(0, sum(1 for r in records if r.stage == "project") - 1)
+        project = project_hooks[used % len(project_hooks)] if project_hooks else "你做过的一个项目"
+        bank_q = bank_q.model_copy(update={"question": bank_q.question.replace("{project}", project)})
+    return bank_q
+
+
+def _resume_session(data: dict) -> InterviewSession:
+    """后端重启后，用 SQLite 快照重建面试引擎状态，让未完成的面试可以继续回答。"""
+    session_id = data.get("session_id", "")
+    position = data.get("position", "")
+    user_id = store.get_session_user(session_id) or "anonymous"
+    s = InterviewSession(
+        position=position, bank=BANK, evaluator=LLMEvaluator(BANK.questions),
+        speaker=LLMSpeaker(), pressure=False,
+        history_count=store.count_sessions(user_id, position),
+        weak_topics=store.weak_topics(user_id, position),
+    )
+    s.session_id = session_id
+    s.created_at = data.get("created_at", s.created_at)
+    s.finished = bool(data.get("finished", False))
+    s.tier = data.get("tier", s.tier)
+    s.tier_trace = list(data.get("tier_trace", []))
+    s.turns = list(data.get("turns", []))
+    s.evaluations = [TurnEvaluation(**item) for item in data.get("evaluations", [])]
+    s.decisions = list(data.get("decisions", []))
+    s.stage_index = next((i for i, (name, _, _) in enumerate(rules.STAGES)
+                          if name == data.get("stage")), 0)
+
+    for item in data.get("questions", []):
+        rec = QuestionRecord(question_id=item["question_id"], stage=item["stage"],
+                             topic=item.get("topic", ""), follow_ups=int(item.get("follow_ups", 0)))
+        s.records.append(rec)
+    for ev in s.evaluations:
+        rec = next((r for r in s.records if r.question_id == ev.question_id), None)
+        if rec is not None:
+            rec.turn_scores.append(ev.overall)
+            rec.hit_points.update(ev.hit_points)
+        if ev.question_id == "self_intro":
+            s.project_hooks = list(ev.keywords)
+
+    for item in s.decisions:
+        if item.get("action") == "follow_up_missing":
+            match = re.search(r"漏了要点「(.+?)」", item.get("reason", ""))
+            rec = next((r for r in s.records if r.question_id == item.get("question_id")), None)
+            if match and rec is not None:
+                rec.asked_points.add(match.group(1))
+    s._asked = {r.question_id for r in s.records} | {"self_intro", "reverse_qa"}
+    stage = data.get("stage", "")
+    s.stage_asked = 1 if stage == "self_intro" else sum(1 for r in s.records if r.stage == stage)
+    if stage == "reverse_qa":
+        s.stage_asked = 1
+    s.current = _question_for_snapshot(data, s.records, s.project_hooks)
+    current_id = s.current.id if s.current else None
+    s._pulled_back = any(d.get("action") == "pull_back" and d.get("question_id") == current_id
+                         for d in s.decisions)
+    s.evaluator._turn = len(s.evaluations)
+    return s
+
+
 def _get(session_id: str) -> InterviewSession:
     s = SESSIONS.get(session_id)
-    if s is None:
+    if s is not None:
+        return s
+    data = store.load_session(session_id)
+    if data is None:
         raise HTTPException(404, "找不到这场面试，可能是后端重启过，请重新开始")
+    s = _resume_session(data)
+    SESSIONS[s.session_id] = s
     return s
 
 

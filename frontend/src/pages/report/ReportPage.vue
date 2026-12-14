@@ -332,7 +332,7 @@ h2 {
   background: var(--paper);
 }
 .problem :deep(.el-card__body) {
-  padding: var(--space-2);
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -351,6 +351,7 @@ h2 {
 }
 .issue {
   margin: 0;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
 .suggestions {
@@ -374,6 +375,9 @@ h2 {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
+.questions :deep(.el-collapse-item__content) {
+  padding-top: var(--space-1);
+}
 .question-title {
   flex: 1;
   min-width: 0;
@@ -395,6 +399,7 @@ h2 {
 }
 .comment {
   margin: 0;
+  line-height: 1.8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

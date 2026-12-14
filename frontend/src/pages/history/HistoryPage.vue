@@ -76,7 +76,7 @@ function open(row) {
           <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
         </el-table-column>
         <el-table-column label="总分" width="64">
-          <template #default="{ row }">{{ row.total_score }}</template>
+          <template #default="{ row }">{{ row.total_score ?? '—' }}</template>
         </el-table-column>
       </el-table>
     </div>

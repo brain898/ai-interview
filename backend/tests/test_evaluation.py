@@ -10,7 +10,8 @@ from pathlib import Path
 
 from app import llm
 from app.evaluation.evaluator import LLMEvaluator
-from app.evaluation.report import build_report, load_weights
+from app.evaluation.placeholder import KeywordEvaluator
+from app.evaluation.report import _clean_comment, build_report, load_weights
 from app.schemas import Answer, Question, SessionRecord
 
 SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "接口样例"
@@ -72,6 +73,22 @@ def test_evaluator_parses_scores_and_filters_evidence(monkeypatch):
     # 模型返回了回答里没有的句子，不能写进证据。
     assert result.evidence == ["数组加链表"]
     assert result.comment == "结构说到了，树化细节没展开。"
+
+
+def test_keyword_evaluator_comment_is_actionable():
+    result = KeywordEvaluator().evaluate(
+        QUESTION,
+        Answer(text="数组加链表。"),
+        [],
+    )
+
+    assert len(result.comment) > 40
+    assert "建议" in result.comment
+    assert "占位评估：" in result.comment
+
+
+def test_clean_comment_strips_stacked_prefixes():
+    assert _clean_comment("[兜底] 占位评估：建议先给结论，再展开要点。") == "建议先给结论，再展开要点。"
 
 
 def test_evaluator_falls_back_when_llm_fails(monkeypatch):
