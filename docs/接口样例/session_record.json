@@ -38,13 +38,28 @@
     },
     {
       "role": "student",
-      "text": "我觉得这个问题，然后就是堆 对象实例，虚拟机栈 栈帧，应该是这样。",
+      "text": "JVM 内存分成堆和虚拟机栈，堆放对象实例，栈里是栈帧，然后就是方法区，应该是这样。",
       "stage": null,
       "action": null,
       "question_id": "java-tech-003",
       "tier": null,
-      "input_type": "text",
-      "duration_sec": null
+      "input_type": "voice",
+      "duration_sec": 14.6,
+      "asr": {
+        "provider": "qwen-asr",
+        "raw_text": "JVM 内存分成堆和虚拟机站，堆放对象实例，站里是站帧，然后就是方法区，应该是这样。",
+        "edited": true
+      },
+      "expression_stats": {
+        "char_count": 42,
+        "duration_sec": 14.6,
+        "duration_estimated": false,
+        "speed_cpm": 173,
+        "fillers": {"然后": 1, "就是": 1},
+        "hedges": {"应该": 1},
+        "self_weakening": {},
+        "buzzwords": {}
+      }
     },
     {
       "role": "interviewer",

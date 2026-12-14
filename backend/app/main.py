@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import math
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -83,8 +84,9 @@ def start_interview(req: StartRequest):
     # TODO(项旭)：从历史记录读该用户在该岗位练过几次、上次的薄弱考点
     s = InterviewSession(position=req.position, bank=BANK, evaluator=KeywordEvaluator(),
                          speaker=LLMSpeaker(), pressure=req.pressure)
+    opening = s.start()
     SESSIONS[s.session_id] = s
-    return MessageResponse(session_id=s.session_id, message=s.start())
+    return MessageResponse(session_id=s.session_id, message=opening)
 
 
 def _get(session_id: str) -> InterviewSession:
@@ -97,13 +99,26 @@ def _get(session_id: str) -> InterviewSession:
 @app.post("/api/interviews/{session_id}/answer", response_model=MessageResponse)
 def answer(session_id: str, ans: Answer):
     s = _get(session_id)
-    if s.finished:
-        raise HTTPException(409, "这场面试已经结束")
     if not ans.text.strip():
         raise HTTPException(400, "回答是空的")
-    return MessageResponse(session_id=session_id, message=s.answer(ans))
+    if ans.input_type == "voice":
+        if (not ans.asr or not ans.asr.raw_text.strip() or not ans.asr.provider.strip()
+                or ans.duration_sec is None or not math.isfinite(ans.duration_sec) or ans.duration_sec < 0.001):
+            raise HTTPException(400, "录音信息不完整，请重新录音")
+        ans.asr.edited = ans.text.strip() != ans.asr.raw_text.strip()
+    elif ans.asr is not None or ans.duration_sec is not None:
+        raise HTTPException(400, "文字回答请移除录音信息")
+    # 同一场面试串行推进。检查和写入必须在同一把锁内，防止重试答到下一题。
+    with s.lock:
+        if s.finished:
+            raise HTTPException(409, "这场面试已经结束")
+        if ans.expected_turns is not None and ans.expected_turns != len(s.turns):
+            raise HTTPException(409, "面试已更新，请核对最新问题")
+        return MessageResponse(session_id=session_id, message=s.answer(ans))
 
 
 @app.get("/api/interviews/{session_id}")
 def get_interview(session_id: str):
-    return _get(session_id).snapshot()
+    s = _get(session_id)
+    with s.lock:
+        return s.snapshot()
