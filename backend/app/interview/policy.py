@@ -20,7 +20,7 @@ def decide(question: Question, evaluation: TurnEvaluation, *, answer_text: str,
     """规则按顺序判断，命中第一条就返回。
 
     1. 基本没答上（说不会，或平均分低于门槛）：不追，换题。
-    2. 跑题且这道题还没拉回过：拉回原题。
+    2. 跑题：这道题还没拉回过就拉回原题，拉回过还跑题就换题。
     3. 追问次数已到上限：换题。
     4. 回答里出现了预写追问的触发词：按题库追问。
     5. 有遗漏的要点：针对第一条遗漏追问。
@@ -29,8 +29,10 @@ def decide(question: Question, evaluation: TurnEvaluation, *, answer_text: str,
     if evaluation.gave_up or evaluation.overall < GIVE_UP_SCORE:
         return Decision("next", reason=f"基本没答上（均分 {evaluation.overall}），换题")
 
-    if evaluation.off_topic and not pulled_back:
-        return Decision("pull_back", reason="回答跑题，拉回原题")
+    if evaluation.off_topic:
+        if not pulled_back:
+            return Decision("pull_back", reason="回答跑题，拉回原题")
+        return Decision("next", reason="拉回后仍然跑题，换题")
 
     if follow_ups_done >= limit:
         return Decision("next", reason=f"本题已追问 {follow_ups_done} 次，达到上限 {limit}")

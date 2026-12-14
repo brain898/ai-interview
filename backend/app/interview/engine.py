@@ -37,6 +37,9 @@ Retriever = Callable[[str, str, int], list[Chunk]]
 SELF_INTRO = Question(id="self_intro", position="common", type="behavior", topic="自我介绍",
                       difficulty=1, question="请做一个简单的自我介绍",
                       key_points=["学校专业", "做过的项目或经历", "个人负责的部分和结果", "求职方向"])
+SELF_INTRO_PULL_BACK = "请做一个自我介绍，讲清学校专业、做过的项目或经历、你负责的部分和结果"
+OFF_TOPIC_NOTE = ("学生被拉回后仍然答非所问。先用一句话点明上一个问题没有回答，不展开；"
+                  "下面要问的是另一道题，不要说「换个问法」「换个角度」")
 
 
 @dataclass
@@ -129,8 +132,17 @@ class InterviewSession:
         self.evaluations.append(ev)
 
         if stage == "self_intro":
+            # 自我介绍不追问，但跑题要拉回一次；拉回后还跑题，点明一句后直接进技术题
+            if ev.off_topic and not self._pulled_back:
+                self._pulled_back = True
+                self.decisions.append({"question_id": SELF_INTRO.id, "action": "pull_back",
+                                       "reason": "自我介绍跑题，拉回"})
+                return self._emit("pull_back", question_text=SELF_INTRO_PULL_BACK)
+            if ev.off_topic:
+                self.decisions.append({"question_id": SELF_INTRO.id, "action": "next",
+                                       "reason": "拉回后仍然跑题，进入技术题"})
             self.project_hooks = [k for k in ev.keywords if k]
-            return self._advance()
+            return self._advance(note=OFF_TOPIC_NOTE if ev.off_topic else "")
 
         rec = self.records[-1]
         rec.turn_scores.append(ev.overall)
@@ -144,7 +156,7 @@ class InterviewSession:
 
         if d.action == "next":
             self._close_question()
-            return self._advance()
+            return self._advance(note=OFF_TOPIC_NOTE if ev.off_topic else "")
 
         rec.follow_ups += 1
         if d.action == "pull_back":
@@ -174,8 +186,11 @@ class InterviewSession:
                 self.tier_trace.append({"after_question": n, "tier": self.tier,
                                         "reason": f"最近 {rules.UPGRADE_EVERY} 题均分 {avg}"})
 
-    def _advance(self) -> InterviewerMessage:
-        """问本环节的下一题；本环节问够了就进入下一个环节。题库里没题的环节直接跳过。"""
+    def _advance(self, note: str = "") -> InterviewerMessage:
+        """问本环节的下一题；本环节问够了就进入下一个环节。题库里没题的环节直接跳过。
+
+        note 是给面试官措辞的补充说明，例如上一题拉回后仍然跑题。
+        """
         changed_stage = False
         while True:
             name, qtype, quota = rules.STAGES[self.stage_index]
@@ -184,15 +199,16 @@ class InterviewSession:
                     self.stage_asked += 1
                     self.current = Question(id="reverse_qa", position="common", type="behavior",
                                             topic="反问", difficulty=1, question="你有什么想问我的吗？")
-                    return self._emit("reverse_qa")
+                    return self._emit("reverse_qa", note=note)
                 q = self._pick(qtype)
                 if q is not None:
                     self.stage_asked += 1
                     self._start_question(q, name)
-                    return self._emit("next_stage" if changed_stage else "ask", question_text=self.current.question)
+                    return self._emit("next_stage" if changed_stage else "ask",
+                                      question_text=self.current.question, note=note)
             if self.stage_index + 1 >= len(rules.STAGES):
                 self.finished = True
-                return self._emit("end", finished=True)
+                return self._emit("end", finished=True, note=note)
             self.stage_index += 1
             self.stage_asked = 0
             changed_stage = True

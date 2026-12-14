@@ -13,6 +13,8 @@ from app.interview.speaker import TemplateSpeaker
 from app.schemas import Answer, FollowUp, Question, TurnEvaluation
 
 BANK = QuestionBank.load()
+INTRO = "我是软件工程专业大二学生，做过一个校园二手交易平台项目。"
+OFF_TOPIC = "我们了解新一代青年如何弘扬奋斗精神，与两弹一星精神、载人航天精神。"
 
 Q = Question(id="t-1", position="java_backend", type="tech", topic="集合框架", difficulty=2,
              question="HashMap 底层结构？", key_points=["数组", "红黑树"],
@@ -74,6 +76,55 @@ def test_off_topic_pulled_back_only_once():
     assert first.action == "pull_back" and second.action == "next"
 
 
+def test_off_topic_after_pull_back_moves_on_even_with_missed_points():
+    d = decide(Q, ev(off_topic=True, missed=["红黑树"]), answer_text="我喜欢打篮球", follow_ups_done=1,
+               limit=3, used_follow_ups=set(), pulled_back=True)
+    assert d.action == "next"
+
+
+# ---------------------------------------------------------------- 跑题
+
+def test_off_topic_self_intro_is_pulled_back_once():
+    s = new_session()
+    s.start()
+    m1 = s.answer(Answer(text=OFF_TOPIC))
+    assert m1.action == "pull_back" and m1.stage == "self_intro"
+    assert "无关" in m1.text and "学校专业" in m1.text
+    m2 = s.answer(Answer(text=INTRO))
+    assert m2.stage == "tech" and "没有回答" not in m2.text
+    assert "校园二手交易平台" in s.project_hooks
+
+
+def test_off_topic_self_intro_twice_moves_on_with_remark():
+    s = new_session()
+    s.start()
+    s.answer(Answer(text=OFF_TOPIC))
+    m = s.answer(Answer(text=OFF_TOPIC))
+    assert m.stage == "tech" and m.text.startswith("这个问题你没有回答")
+    assert s.decisions[-1]["reason"] == "拉回后仍然跑题，进入技术题"
+
+
+def test_off_topic_tech_answer_is_pulled_back_then_skipped():
+    s = new_session(KeywordEvaluator(BANK.questions))
+    s.start()
+    s.answer(Answer(text=INTRO))
+    first_q = s.current.id
+    m1 = s.answer(Answer(text=OFF_TOPIC))
+    assert m1.action == "pull_back" and s.current.id == first_q
+    m2 = s.answer(Answer(text=OFF_TOPIC))
+    assert m2.action in ("ask", "next_stage") and s.current.id != first_q
+    assert m2.text.startswith("这个问题你没有回答")
+
+
+def test_vague_but_technical_answer_is_not_off_topic():
+    e = KeywordEvaluator(BANK.questions)
+    q = next(q for q in BANK.questions if q.type == "tech")
+    for text in ("大概跟性能有关系吧", "用 HashMap 存的", "跟缓存有关，具体我记不清"):
+        assert not e.evaluate(q, Answer(text=text), []).off_topic, text
+    behavior = next(q for q in BANK.questions if q.type == "behavior")
+    assert not e.evaluate(behavior, Answer(text="我会先和队友沟通，弄清楚分歧在哪"), []).off_topic
+
+
 # ---------------------------------------------------------------- 档位
 
 def test_start_tier():
@@ -100,7 +151,7 @@ def test_upgrade_after_three_good_answers():
 def test_no_upgrade_and_no_downgrade_on_bad_answers():
     s = new_session(FixedEvaluator(2.0), history_count=1)
     s.start()
-    s.answer(Answer(text="自我介绍"))
+    s.answer(Answer(text=INTRO))
     for _ in range(4):
         s.answer(Answer(text="一段回答"))
     assert s.tier == "probing"
@@ -141,9 +192,9 @@ def test_project_question_uses_hook_from_self_intro():
 def test_follow_up_happens_then_moves_on():
     s = new_session()
     s.start()
-    s.answer(Answer(text="自我介绍"))
+    s.answer(Answer(text=INTRO))
     first_q = s.current.id
-    msg = s.answer(Answer(text="说一点点相关的，但是没说全，大概就这样吧这道题"))
+    msg = s.answer(Answer(text="跟哈希有点关系，但是我没说全，大概就这样吧这道题"))
     # 占位评估器会判出遗漏要点 → 追问；同一题还在问
     assert msg.action in ("follow_up_bank", "follow_up_missing")
     assert s.current.id == first_q
@@ -152,7 +203,7 @@ def test_follow_up_happens_then_moves_on():
 def test_weak_topics_are_preferred():
     s = new_session(weak_topics=["Redis"], pressure=True)  # 压力档才抽得到难度 3 的 Redis 题
     s.start()
-    s.answer(Answer(text="自我介绍"))
+    s.answer(Answer(text=INTRO))
     assert s.current.topic == "Redis"
 
 
@@ -170,7 +221,7 @@ def test_follow_up_does_not_reask_hit_or_asked_points():
                  question="HashMap 底层结构？", key_points=["数组", "红黑树", "扩容"])
     s = new_session(pressure=True)  # 压力档追问上限 3
     s.start()
-    s.answer(Answer(text="自我介绍"))
+    s.answer(Answer(text=INTRO))
     s._start_question(q, "tech")
     m1 = s.answer(Answer(text="底层是数组，具体的我再想想"))
     assert m1.action == "follow_up_missing" and "红黑树" in m1.text
