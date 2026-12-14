@@ -1,6 +1,7 @@
 <script setup>
 // 面试页（叶文哲）。路由 /interview/:sessionId，路由配置里写 props: true，sessionId 作为属性传进来。
 // 进页面先拉会话记录恢复对话，所以刷新页面、从别的页面跳进来都能接着面。
+// 不显示环节进度条，环节切换由面试官的话自然带出，保持沉浸感。
 import { ref, computed, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { interviewApi } from '../../api/interview'
@@ -13,21 +14,10 @@ import VoiceInput from './FakeVoiceInput.vue'
 const props = defineProps({ sessionId: { type: String, required: true } })
 const router = useRouter()
 
-// 环节顺序和后端 rules.py 的 STAGES 一致
-const STAGES = [
-  ['self_intro', '自我介绍'],
-  ['tech', '技术问题'],
-  ['project', '项目深挖'],
-  ['scene', '场景题'],
-  ['behavior', '行为题'],
-  ['reverse_qa', '反问'],
-]
-
 const loading = ref(true)
 const loadError = ref(null)      // { status, message }
 const positionName = ref('')
 const messages = ref([])         // [{ role: 'interviewer' | 'student', text }]
-const stage = ref('self_intro')
 const finished = ref(false)
 
 const input = ref('')
@@ -36,8 +26,6 @@ const sendError = ref('')
 const voice = ref(null)          // 最近一次识别结果，学生清空输入框后作废
 const listEl = ref(null)
 
-const stageIndex = computed(() =>
-  finished.value ? STAGES.length : Math.max(0, STAGES.findIndex(([id]) => id === stage.value)))
 const canSend = computed(() => input.value.trim() && !sending.value && !finished.value)
 
 onMounted(load)
@@ -52,7 +40,6 @@ async function load() {
     ])
     positionName.value = positions.find((p) => p.id === record.position)?.name || record.position
     messages.value = record.turns.map((t) => ({ role: t.role, text: t.text }))
-    stage.value = record.stage
     finished.value = record.finished
   } catch (e) {
     loadError.value = { status: e.status, message: e.message }
@@ -91,7 +78,6 @@ async function send() {
     const r = await interviewApi.answer(props.sessionId, answer)
     voice.value = null
     messages.value.push({ role: 'interviewer', text: r.message.text })
-    stage.value = r.message.stage
     finished.value = r.message.finished
   } catch (e) {
     // 发送失败：撤回刚才那条，把文字放回输入框，学生点「重试」或改了再发
@@ -136,9 +122,6 @@ function onVoiceError(message) {
 
     <template v-else>
       <PageHeader :title="positionName" />
-      <el-steps :active="stageIndex" finish-status="success" align-center class="steps">
-        <el-step v-for="[id, name] in STAGES" :key="id" :title="name" />
-      </el-steps>
 
       <div ref="listEl" class="list" aria-live="polite">
         <div v-for="(m, i) in messages" :key="i" :class="['msg', m.role]">{{ m.text }}</div>
@@ -175,7 +158,6 @@ function onVoiceError(message) {
   flex-direction: column;
   gap: var(--space-2);
 }
-.steps :deep(.el-step__title) { font-size: var(--font-small); white-space: nowrap; }
 .list {
   flex: 1;
   min-height: 0;
@@ -197,7 +179,6 @@ function onVoiceError(message) {
 .composer { display: flex; flex-direction: column; gap: var(--space-1); }
 .actions { display: flex; justify-content: flex-end; gap: var(--space-1); }
 @media (max-width: 640px) {
-  .steps :deep(.el-step__title) { white-space: normal; line-height: 1.4; }
   .msg { max-width: 88%; }
 }
 </style>
