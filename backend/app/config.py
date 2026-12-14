@@ -35,6 +35,12 @@ class Settings:
     llm_base_url = get("LLM_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
     llm_api_key = get("LLM_API_KEY") or get("DASHSCOPE_API_KEY")
     llm_model = get("LLM_MODEL", "deepseek-v4.1-flash")
+    asr_provider = get("ASR_PROVIDER", "qwen-asr")
+    asr_base_url = get("ASR_BASE_URL") or llm_base_url
+    # 独立的语音服务必须单配密钥，避免将文本模型密钥发给其他服务。
+    asr_api_key = get("ASR_API_KEY") or (llm_api_key if asr_base_url == llm_base_url else "")
+    whisper_model = get("WHISPER_MODEL", "small")
+    whisper_device = get("WHISPER_DEVICE", "cpu")
     llm_use_proxy = get("LLM_USE_PROXY", "false").lower() == "true"
 
 
