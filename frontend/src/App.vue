@@ -1,145 +1,148 @@
 <script setup>
-// 骨架版：选岗位 → 文字面试 → 结束。语音输入（杨智瑜）、报告页（项旭）在此基础上加。
-import { ref, nextTick, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { api } from './api'
+import { ref, computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { ChatLineRound, Reading, Clock, Expand, Fold } from '@element-plus/icons-vue'
+import { getUserId } from './userId'
 
-const STAGE = { self_intro: '自我介绍', tech: '技术问题', project: '项目深挖', scene: '场景题', behavior: '行为题', reverse_qa: '反问' }
-const TIER = { friendly: '友好', probing: '追问', pressure: '压力' }
-
-const screen = ref('pick')        // pick 选岗位 / talk 面试中 / done 已结束
-const positions = ref([])
-const position = ref('java_backend')
-const pressure = ref(false)
-const sessionId = ref('')
-const messages = ref([])
-const current = ref(null)          // 面试官最新一条消息，带环节和档位
-const input = ref('')
-const busy = ref(false)
-const record = ref(null)
-const listEl = ref(null)
-
-onMounted(async () => {
-  try {
-    positions.value = await api.positions()
-  } catch (e) {
-    ElMessage.error('连不上后端，请先启动 backend')
-  }
+getUserId()
+const route = useRoute()
+const compact = ref(false)
+const navigation = [
+  { path: '/', label: '模拟面试', icon: ChatLineRound },
+  { path: '/questions', label: '题库浏览', icon: Reading },
+  { path: '/history', label: '历史记录', icon: Clock },
+]
+const activePath = computed(() => {
+  if (route.name === 'interview') return '/'
+  if (route.name === 'report') return '/history'
+  return route.path
 })
-
-async function scrollDown() {
-  await nextTick()
-  listEl.value?.scrollTo({ top: listEl.value.scrollHeight, behavior: 'smooth' })
-}
-
-async function start() {
-  busy.value = true
-  try {
-    const r = await api.start(position.value, pressure.value)
-    sessionId.value = r.session_id
-    messages.value = [{ role: 'interviewer', text: r.message.text }]
-    current.value = r.message
-    screen.value = 'talk'
-  } catch (e) {
-    ElMessage.error(e.message)
-  } finally {
-    busy.value = false
-  }
-}
-
-async function send() {
-  const text = input.value.trim()
-  if (!text || busy.value) return
-  messages.value.push({ role: 'student', text })
-  input.value = ''
-  busy.value = true
-  scrollDown()
-  try {
-    const r = await api.answer(sessionId.value, text)
-    messages.value.push({ role: 'interviewer', text: r.message.text })
-    current.value = r.message
-    if (r.message.finished) {
-      record.value = await api.record(sessionId.value)
-      screen.value = 'done'
-    }
-  } catch (e) {
-    messages.value.pop()
-    input.value = text
-    ElMessage.error(e.message)
-  } finally {
-    busy.value = false
-    scrollDown()
-  }
-}
-
-function onKeydown(e) {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send()
-}
-
-function restart() {
-  screen.value = 'pick'
-  messages.value = []
-  record.value = null
-}
 </script>
 
 <template>
-  <div class="page">
-    <!-- 选岗位 -->
-    <section v-if="screen === 'pick'" class="pick">
-      <h1>选择面试岗位</h1>
-      <el-radio-group v-model="position" class="positions">
-        <el-radio-button v-for="p in positions" :key="p.id" :value="p.id">{{ p.name }}</el-radio-button>
-      </el-radio-group>
-      <el-switch v-model="pressure" active-text="压力面" />
-      <el-button type="primary" size="large" :loading="busy" :disabled="!positions.length" @click="start">
-        开始面试
-      </el-button>
-    </section>
-
-    <!-- 面试中 / 已结束 -->
-    <section v-else class="talk">
-      <header>
-        <strong>{{ positions.find(p => p.id === position)?.name }}</strong>
-        <el-tag v-if="current" type="info">{{ STAGE[current.stage] }}</el-tag>
-        <el-tag v-if="current" :type="current.tier === 'pressure' ? 'danger' : 'warning'">{{ TIER[current.tier] }}</el-tag>
-      </header>
-
-      <div ref="listEl" class="list">
-        <div v-for="(m, i) in messages" :key="i" :class="['msg', m.role]">{{ m.text }}</div>
-        <div v-if="busy" class="msg interviewer typing">……</div>
+  <div class="shell" :class="{ compact }">
+    <nav aria-label="主导航">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path fill="currentColor" d="M1 14Q1 2 13 2H27Q39 2 39 14V23Q39 35 27 35H16L8 39Q6 40 6 37V33Q1 30 1 23Z"/>
+          <path stroke="var(--paper)" stroke-width="3" stroke-linecap="round" d="M10 17v4M15 13v11M20 9v19M25 14v9M30 17v4"/>
+        </svg>
+        <span>AI 模拟面试</span>
       </div>
+      <el-menu router :default-active="activePath">
+        <el-menu-item v-for="item in navigation" :key="item.path" :index="item.path"
+                      :title="item.label" :aria-label="item.label">
+          <el-icon><component :is="item.icon" /></el-icon>
+          <span>{{ item.label }}</span>
+        </el-menu-item>
+      </el-menu>
+      <svg class="wave" viewBox="0 0 224 112" fill="none" aria-hidden="true">
+        <path v-for="i in 16" :key="i" stroke="currentColor"
+              :d="`M-8 ${28 + 3*i} C68 ${112 - 5*i} 142 ${-44 + 9*i} 232 ${48 + 2*i}`" />
+      </svg>
+      <el-button text class="fold" :aria-label="compact ? '展开导航' : '收起导航'"
+                 :icon="compact ? Expand : Fold" @click="compact = !compact">
+        <span v-if="!compact">收起导航</span>
+      </el-button>
+    </nav>
 
-      <footer v-if="screen === 'talk'">
-        <el-input v-model="input" type="textarea" :rows="3" resize="none" :disabled="busy" @keydown="onKeydown" />
-        <el-button type="primary" :loading="busy" :disabled="!input.trim()" @click="send">发送</el-button>
-      </footer>
-
-      <footer v-else class="done">
-        <el-table v-if="record" :data="record.questions" size="small">
-          <el-table-column prop="topic" label="考点" />
-          <el-table-column label="环节"><template #default="{ row }">{{ STAGE[row.stage] }}</template></el-table-column>
-          <el-table-column prop="follow_ups" label="追问" width="70" />
-          <el-table-column prop="score" label="得分" width="70" />
-        </el-table>
-        <el-button type="primary" @click="restart">再来一场</el-button>
-      </footer>
-    </section>
+    <main>
+      <router-view :key="route.path" />
+    </main>
   </div>
 </template>
 
-<style>
-body { margin: 0; background: #f5f6f8; font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
-.page { max-width: 760px; margin: 0 auto; padding: 24px 16px; box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; }
-.pick { display: flex; flex-direction: column; align-items: center; gap: 24px; margin-top: 18vh; }
-.pick h1 { font-size: 24px; margin: 0; }
-.talk { display: flex; flex-direction: column; height: 100%; gap: 12px; }
-.talk header { display: flex; align-items: center; gap: 8px; }
-.list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px; }
-.msg { max-width: 80%; padding: 10px 14px; border-radius: 10px; line-height: 1.6; white-space: pre-wrap; font-size: 15px; }
-.msg.interviewer { align-self: flex-start; background: #fff; }
-.msg.student { align-self: flex-end; background: #409eff; color: #fff; }
-.msg.typing { color: #999; }
-footer { display: flex; gap: 8px; align-items: flex-end; }
-footer.done { flex-direction: column; align-items: stretch; }
+<style scoped>
+.shell {
+  display: grid;
+  grid-template-columns: var(--side-width) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  background: radial-gradient(ellipse at 70% 5%, var(--tint), transparent 60%), var(--surface);
+}
+nav {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-2) var(--space-3);
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-6);
+  font-size: var(--font-title);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.brand svg { width: var(--space-5); color: var(--primary); }
+.el-menu {
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  --el-menu-item-height: var(--space-6);
+}
+.el-menu-item {
+  color: var(--muted);
+  border-radius: var(--space-1);
+  padding: 0 var(--space-3) !important;
+  font-size: var(--font-body);
+  gap: var(--space-1);
+}
+.el-menu-item .el-icon { margin: 0; font-size: var(--font-title); }
+.el-menu-item.is-active {
+  font-weight: 600;
+  color: var(--el-color-primary-dark-2);
+  background: var(--tint);
+}
+.wave {
+  margin: auto calc(-1 * var(--space-2)) var(--space-3);
+  flex-shrink: 0;
+  color: var(--primary);
+  opacity: .14;
+}
+.fold {
+  justify-content: start;
+  padding: 0 var(--space-3);
+  height: var(--space-5);
+  flex-shrink: 0;
+  color: var(--muted);
+}
+main {
+  padding: var(--space-4);
+  box-sizing: border-box;
+  min-height: 0;
+  overflow: auto;
+}
+@media (min-width: 897px) {
+  .compact { --side-width: 88px; }
+  .compact .wave { visibility: hidden; }
+  .compact .brand span, .compact .el-menu-item span { display: none; }
+  .compact .el-menu-item, .compact .fold { padding: 0 !important; justify-content: center; }
+}
+@media (max-width: 896px) {
+  .shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  nav {
+    flex-direction: row;
+    padding: var(--space-1) var(--space-2);
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    justify-content: space-between;
+  }
+  .brand { margin: 0; font-size: var(--font-body); }
+  .brand svg { width: var(--space-4); }
+  .el-menu { flex-direction: row; --el-menu-item-height: var(--space-5); }
+  .el-menu-item { padding: 0 var(--space-1) !important; font-size: var(--font-small); }
+  .wave, .fold, .el-menu-item .el-icon { display: none; }
+  main { padding: var(--space-3) var(--space-2); }
+}
+@media (max-width: 440px) {
+  .brand span { display: none; }
+  nav { padding-inline: var(--space-1); }
+  .el-menu { gap: 0; }
+}
 </style>
