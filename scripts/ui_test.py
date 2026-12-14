@@ -1,26 +1,103 @@
+"""启动前后端后运行。可用 INTERVIEW_URL 指定地址，VOICE_WAV 指定合成语音文件。"""
 import os
-from playwright.sync_api import sync_playwright
-out = os.path.dirname(os.path.abspath(__file__))
-with sync_playwright() as p:
-    b = p.chromium.launch(args=["--no-proxy-server"])
-    pg = b.new_page(viewport={"width": 1100, "height": 800})
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+URL = os.environ.get("INTERVIEW_URL", "http://localhost:5173").rstrip("/")
+AUDIO = os.environ.get("VOICE_WAV")
+
+
+def run(browser, position, width):
+    page = browser.new_page(viewport={"width": width, "height": 820})
+    page.set_default_timeout(20000)
     errors = []
-    pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto("http://localhost:5173/")
-    pg.get_by_text("Web 前端开发").click()
-    pg.screenshot(path=f"{out}/ui_1_pick.png")
-    pg.get_by_role("button", name="开始面试").click()
-    pg.wait_for_selector(".msg.interviewer")
-    replies = ["我是软件工程大二学生，做过一个「社团活动小程序」项目，用 Vue 3 写前端。", "不会"]
-    n = 0
-    for i in range(40):
-        if pg.locator("footer.done").count(): break
-        pg.locator("textarea").fill(replies[min(i, 1)])
-        pg.get_by_role("button", name="发送").click()
-        pg.wait_for_function("() => !document.querySelector('.typing')", timeout=60000)
-        n += 1
-        if i == 2: pg.screenshot(path=f"{out}/ui_2_talk.png")
-    pg.wait_for_selector("footer.done .el-table", timeout=10000)
-    pg.screenshot(path=f"{out}/ui_3_done.png", full_page=True)
-    print("rounds", n, "messages", pg.locator(".msg").count(), "errors", errors)
-    b.close()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(URL)
+    page.get_by_text(position, exact=True).click()
+
+    def button(name):
+        return page.get_by_role("button", name=name, exact=True)
+
+    button("开始面试").click()
+    box = page.locator("textarea")
+    expect(box).to_be_visible(timeout=65000)
+    record_url = URL + "/api/interviews/" + page.url.split("/")[-1]
+    avatar = page.locator(".avatar video").first
+    poster = avatar.get_attribute("poster") if avatar.count() else None
+    box.fill("我做过一个「校园管理系统」项目。")
+    if AUDIO:
+        button("录音").click()
+        button("取消").click()
+        expect(box).to_have_value("我做过一个「校园管理系统」项目。")
+        button("录音").click()
+        expect(button("完成录音")).to_be_visible()
+        box.press("Control+Enter")
+        expect(page.locator(".msg.student")).to_have_count(0)
+        page.wait_for_timeout(6200)
+        with page.expect_response("**/api/asr", timeout=95000) as response:
+            button("完成录音").click()
+        result = response.value.json()
+        assert response.value.ok, result
+        expect(box).to_have_value("我做过一个「校园管理系统」项目。\n" + result["text"])
+        print(position, result["provider"], result["duration_sec"], result["latency_ms"], result["text"])
+        box.fill(box.input_value() + "我负责接口设计。")
+
+    # 后端已处理成功，但前端只收到网关错误。重试必须恢复到下一题。
+    def lose_response(route):
+        assert route.fetch().ok
+        route.fulfill(status=502, json={"detail": "回复丢失"})
+
+    page.route("**/answer", lose_response, times=1)
+    text = box.input_value()
+    button("发送").click()
+    expect(button("重试")).to_be_visible(timeout=65000)
+    expect(box).to_have_value(text)
+    button("重试").click()
+    expect(page.locator(".msg.interviewer:not(.typing)")).to_have_count(2)
+    expect(box).to_have_value("")
+    turns = page.request.get(record_url).json()["turns"]
+    assert len(turns) == 3 and turns[1]["text"] == text
+    if AUDIO:
+        assert turns[1]["asr"] == {"provider": result["provider"], "raw_text": result["text"], "edited": True}
+        assert turns[1]["expression_stats"]["duration_sec"] == result["duration_sec"]
+        assert turns[1]["expression_stats"]["char_count"] == len(result["text"])
+    page.reload()
+    expect(page.locator(".msg.student")).to_have_text(text)
+    if poster:
+        assert avatar.get_attribute("poster") == poster
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for i in range(30):
+        if button("生成报告").is_visible():
+            break
+        box.fill("不知道")
+        with page.expect_response("**/answer", timeout=65000) as response:
+            button("发送").click()
+        assert response.value.ok
+        if response.value.json()["message"]["finished"]:
+            break
+        expect(box).to_be_enabled()
+    expect(button("生成报告")).to_be_visible()
+    record = page.request.get(record_url).json()
+    assert record["finished"] and len(record["questions"]) == 8
+    assert all(t["input_type"] == "text" for t in record["turns"][3::2])
+    if poster:
+        expect(page.locator(".tag")).to_have_text("已结束")
+        page.reload()
+        expect(page.locator(".tag")).to_have_text("已结束")
+    button("生成报告").click()
+    page.wait_for_url("**/report/*")
+    assert not errors, errors
+    print(position, width, "通过，回答轮数", len(record["turns"]) // 2)
+    page.close()
+
+
+if __name__ == "__main__":
+    args = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
+    if AUDIO:
+        args.append("--use-file-for-fake-audio-capture=" + str(Path(AUDIO).resolve(strict=True)))
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(args=args)
+        run(browser, "Java 后端开发", 1280)
+        run(browser, "Web 前端开发", 390)
+        browser.close()
