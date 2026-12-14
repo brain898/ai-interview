@@ -10,8 +10,8 @@ const routes = [
     meta: { title: '模拟面试' },
   },
   // 其他模块接入时替换 component，不往队友的页面目录写占位文件。
-  { path: '/report/:sessionId', name: 'report', component: PendingPage, props: true, meta: { title: '评估报告' } },
-  { path: '/history', name: 'history', component: PendingPage, meta: { title: '历史记录' } },
+  { path: '/report/:sessionId', name: 'report', component: () => import('./pages/report/ReportPage.vue'), props: true, meta: { title: '评估报告' } },
+  { path: '/history', name: 'history', component: () => import('./pages/history/HistoryPage.vue'), meta: { title: '历史记录' } },
   { path: '/questions', name: 'questions', component: PendingPage, meta: { title: '题库浏览' } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
