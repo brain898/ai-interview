@@ -5,8 +5,6 @@ import wave
 from io import BytesIO
 from pathlib import Path
 
-import av
-
 RATE = 16000
 MAX_SECONDS = 180
 MAX_BYTES = 10 * 1024 * 1024
@@ -29,6 +27,12 @@ def normalize(audio: bytes, filename: str) -> tuple[bytes, float]:
         raise AudioError(415, "仅支持 WebM、WAV 和 MP3 录音")
     if suffix == ".webm" and b"webm" not in audio[:128]:
         raise AudioError(415, "WebM 录音格式不正确，请重新录音")
+
+    # 旧环境未装解码依赖时仍允许启动后端和文字面试。
+    try:
+        import av
+    except ImportError as exc:
+        raise AudioError(502, "缺少音频解码器，请改用文字输入") from exc
 
     pcm = bytearray()
 

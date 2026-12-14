@@ -95,7 +95,7 @@ def test_no_speech():
     ("voice.webm", b"", 400), ("empty.wav", wav(silent=True), 400),
     ("bad.webm", wav(), 415), ("test.ogg", wav(), 415),
     ("bad.wav", b"invalid", 415), ("bad.mp3", b"broken", 415),
-])
+], ids=["empty", "silence", "wrong-format", "unsupported", "bad-wav", "bad-mp3"])
 def test_invalid_audio(name, data, status):
     response = upload(data, name)
     assert response.status_code == status and response.json()["detail"]

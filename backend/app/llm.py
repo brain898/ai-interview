@@ -48,7 +48,13 @@ def _complete(body: dict, base_url: str, api_key: str, timeout: float) -> str:
         raise LLMError(f"连不上大模型接口：{e}") from e
     if r.status_code != 200:
         raise LLMError(f"大模型接口返回 {r.status_code}：{r.text[:300]}")
-    return r.json()["choices"][0]["message"]["content"] or ""
+    try:
+        content = r.json()["choices"][0]["message"]["content"]
+    except (ValueError, TypeError, KeyError, IndexError) as exc:
+        raise LLMError("模型响应格式异常") from exc
+    if not isinstance(content, str):
+        raise LLMError("模型没有返回文字")
+    return content
 
 
 def chat_json(messages: list[dict], **kwargs) -> dict:
