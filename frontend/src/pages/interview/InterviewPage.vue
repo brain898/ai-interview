@@ -8,7 +8,6 @@ import { interviewApi } from '../../api/interview'
 import PageHeader from '../../components/common/PageHeader.vue'
 import EmptyState from '../../components/common/EmptyState.vue'
 import ErrorBlock from '../../components/common/ErrorBlock.vue'
-// TODO：杨智瑜的录音组件合进来后改成 import VoiceInput from '../../components/voice/VoiceInput.vue'
 import VoiceInput from '../../components/voice/VoiceInput.vue'
 
 const props = defineProps({ sessionId: { type: String, required: true } })
@@ -25,10 +24,11 @@ const sending = ref(false)
 const sendError = ref('')
 const voiceError = ref('')
 const recording = ref(false)
-const voice = ref(null)          // 最近一次识别结果，学生清空输入框后作废
+const voice = ref(null)          // 本轮累计识别结果，学生清空输入框后作废
 const listEl = ref(null)
+let pendingSync = null
 
-const canSend = computed(() => input.value.trim() && !sending.value && !finished.value)
+const canSend = computed(() => input.value.trim() && !recording.value && !sending.value && !finished.value)
 
 onMounted(load)
 
@@ -43,6 +43,15 @@ async function load() {
     positionName.value = positions.find((p) => p.id === record.position)?.name || record.position
     messages.value = record.turns.map((t) => ({ role: t.role, text: t.text }))
     finished.value = record.finished
+    if (pendingSync) {
+      if (messages.value[pendingSync.expected_turns]?.text === pendingSync.text) {
+        voice.value = null
+      } else {
+        input.value = pendingSync.text
+        voiceError.value = '面试已更新，请核对最新问题'
+      }
+      pendingSync = null
+    }
   } catch (e) {
     loadError.value = { status: e.status, message: e.message }
   } finally {
@@ -68,10 +77,10 @@ function buildAnswer(text) {
 }
 
 async function send() {
-  if (!canSend.value || recording.value) return
+  if (!canSend.value) return
   voiceError.value = ''
   const text = input.value.trim()
-  const answer = buildAnswer(text)
+  const answer = { ...buildAnswer(text), expected_turns: messages.value.length }
   messages.value.push({ role: 'student', text })
   input.value = ''
   sending.value = true
@@ -79,14 +88,23 @@ async function send() {
   scrollDown()
   try {
     const r = await interviewApi.answer(props.sessionId, answer)
+    if (!r?.message?.text) throw new Error('回复异常，请重试')
     voice.value = null
     messages.value.push({ role: 'interviewer', text: r.message.text })
     finished.value = r.message.finished
   } catch (e) {
     // 发送失败：撤回刚才那条，把文字放回输入框，学生点「重试」或改了再发
     messages.value.pop()
-    input.value = text
-    sendError.value = e.message
+    if (e.status === 409) {
+      // 请求可能已经成功，只是响应丢失。刷新记录，绝不自动把旧回答投给下一题。
+      pendingSync = answer
+      await load()
+    } else if (e.status === 404) {
+      loadError.value = { status: 404, message: e.message }
+    } else {
+      input.value = text
+      sendError.value = e.message
+    }
   } finally {
     sending.value = false
     scrollDown()
@@ -102,6 +120,7 @@ function onKeydown(e) {
 
 function onInput(value) {
   voiceError.value = ''
+  sendError.value = ''
   if (!value.trim()) voice.value = null
 }
 
@@ -110,6 +129,7 @@ function onVoiceResult(result) {
   const previous = voice.value
   voice.value = previous ? {
     ...result,
+    provider: previous.provider === result.provider ? result.provider : 'mixed',
     text: previous.text + '\n' + result.text,
     duration_sec: Number((previous.duration_sec + result.duration_sec).toFixed(3)),
   } : result
@@ -151,7 +171,7 @@ function onVoiceBusy(busy) {
         <div class="actions">
           <VoiceInput :disabled="sending" :duration="voice?.duration_sec" @result="onVoiceResult" @error="onVoiceError"
                       @busy="onVoiceBusy" />
-          <el-button v-show="!recording" type="primary" :loading="sending" :disabled="!canSend || recording" @click="send">
+          <el-button v-show="!recording" type="primary" :loading="sending" :disabled="!canSend" @click="send">
             {{ sendError ? '重试' : '发送' }}
           </el-button>
         </div>

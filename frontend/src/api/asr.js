@@ -16,7 +16,9 @@ export async function transcribe(file, signal) {
     error.status = response.status
     throw error
   }
-  if (!result?.text?.trim() || !result.provider || !(result.duration_sec > 0)) {
+  if (typeof result?.text !== 'string' || !result.text.trim() ||
+      typeof result.provider !== 'string' || !result.provider.trim() ||
+      !Number.isFinite(result.duration_sec) || result.duration_sec <= 0) {
     throw new Error('未收到有效转写，请重试或改用文字输入')
   }
   return result
