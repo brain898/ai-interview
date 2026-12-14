@@ -82,7 +82,7 @@ def start_interview(req: StartRequest):
                          for t, (have, need) in lacking.items())
         raise HTTPException(409, f"{POSITION_NAMES[req.position]}的题库不够面一场：{parts}")
     # TODO(项旭)：从历史记录读该用户在该岗位练过几次、上次的薄弱考点
-    s = InterviewSession(position=req.position, bank=BANK, evaluator=KeywordEvaluator(),
+    s = InterviewSession(position=req.position, bank=BANK, evaluator=KeywordEvaluator(BANK.questions),
                          speaker=LLMSpeaker(), pressure=req.pressure)
     opening = s.start()
     SESSIONS[s.session_id] = s
