@@ -2,12 +2,13 @@
 // 面试页（叶文哲）。路由 /interview/:sessionId，路由配置里写 props: true，sessionId 作为属性传进来。
 // 进页面先拉会话记录恢复对话，所以刷新页面、从别的页面跳进来都能接着面。
 // 不显示环节进度条，环节切换由面试官的话自然带出，保持沉浸感。
-import { ref, computed, nextTick, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { interviewApi } from '../../api/interview'
 import PageHeader from '../../components/common/PageHeader.vue'
 import EmptyState from '../../components/common/EmptyState.vue'
 import ErrorBlock from '../../components/common/ErrorBlock.vue'
+import InterviewerAvatar from './InterviewerAvatar.vue'
 // TODO：杨智瑜的录音组件合进来后改成 import VoiceInput from '../../components/voice/VoiceInput.vue'
 import VoiceInput from './FakeVoiceInput.vue'
 
@@ -25,10 +26,20 @@ const sending = ref(false)
 const sendError = ref('')
 const voice = ref(null)          // 最近一次识别结果，学生清空输入框后作废
 const listEl = ref(null)
+const speaking = ref(false)       // 头像是否播说话段
+let speakTimer = null
 
 const canSend = computed(() => input.value.trim() && !sending.value && !finished.value)
 
 onMounted(load)
+onBeforeUnmount(() => clearTimeout(speakTimer))
+
+// 面试官不出声，说话段只是动画。时长按一般阅读速度估：每字 0.22 秒，最短 2.5 秒，最长 15 秒
+function speak(text) {
+  clearTimeout(speakTimer)
+  speaking.value = true
+  speakTimer = setTimeout(() => { speaking.value = false }, Math.min(15000, Math.max(2500, text.length * 220)))
+}
 
 async function load() {
   loading.value = true
@@ -46,7 +57,10 @@ async function load() {
   } finally {
     loading.value = false
   }
-  if (!loadError.value) scrollDown(false)
+  if (loadError.value) return
+  scrollDown(false)
+  const last = messages.value.at(-1)
+  if (last?.role === 'interviewer') speak(last.text)
 }
 
 // 进页面恢复对话时直接跳到底，答题过程中平滑滚动
@@ -78,6 +92,7 @@ async function send() {
     const r = await interviewApi.answer(props.sessionId, answer)
     voice.value = null
     messages.value.push({ role: 'interviewer', text: r.message.text })
+    speak(r.message.text)
     finished.value = r.message.finished
   } catch (e) {
     // 发送失败：撤回刚才那条，把文字放回输入框，学生点「重试」或改了再发
@@ -122,6 +137,7 @@ function onVoiceError(message) {
 
     <template v-else>
       <PageHeader :title="positionName" />
+      <InterviewerAvatar :session-id="sessionId" :speaking="speaking" :finished="finished" />
 
       <div ref="listEl" class="list" aria-live="polite">
         <div v-for="(m, i) in messages" :key="i" :class="['msg', m.role]">{{ m.text }}</div>
