@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import av
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -17,6 +18,8 @@ from app.asr.audio import MAX_BYTES, MAX_SECONDS, normalize
 from app.config import settings
 from app.main import app
 
+# autouse 夹具会替换 _complete，这里先留一份真实函数，用来检查请求头。
+_real_complete = llm._complete
 SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "接口样例"
 client = TestClient(app)
 
@@ -147,3 +150,25 @@ def test_estimated(duration):
     stats = analyze_expression("示例文字回答", duration)
     assert stats.duration_estimated and stats.duration_sec == 2 and stats.speed_cpm == 180
     assert analyze_expression("  ", duration).speed_cpm == 0
+
+
+def test_asr_sends_its_own_key(monkeypatch):
+    """语音服务单独配置时，只能带语音密钥，不能把文本模型密钥发出去。"""
+    sent = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+
+        def post(self, url, headers, json):
+            sent.update(url=url, auth=headers["Authorization"])
+            return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    monkeypatch.setattr(llm.httpx, "Client", FakeClient)
+    monkeypatch.setattr(settings, "llm_api_key", "llm-key")
+    monkeypatch.setattr(settings, "asr_api_key", "asr-key")
+    monkeypatch.setattr(settings, "asr_base_url", "https://asr.example/v1")
+    monkeypatch.setattr(llm, "_complete", _real_complete)
+    assert llm.chat([], asr=True) == "ok"
+    assert sent == {"url": "https://asr.example/v1/chat/completions", "auth": "Bearer asr-key"}

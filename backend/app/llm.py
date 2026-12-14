@@ -41,7 +41,7 @@ def _complete(body: dict, base_url: str, api_key: str, timeout: float) -> str:
         with httpx.Client(timeout=timeout, trust_env=settings.llm_use_proxy) as client:
             r = client.post(
                 base_url.rstrip("/") + "/chat/completions",
-                headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+                headers={"Authorization": f"Bearer {api_key}"},
                 json=body,
             )
     except httpx.HTTPError as e:
