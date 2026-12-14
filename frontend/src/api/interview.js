@@ -1,5 +1,4 @@
-// 面试相关接口（叶文哲）。格式见 docs/接口约定.md 第二节。
-// TODO：杨智瑜的骨架如果提供公共的 request，改成从那里导入。
+// 面试相关接口（叶文哲）。格式见 docs/接口约定.md 第二节。选岗页也从这里调 positions 和 start。
 
 export class ApiError extends Error {
   constructor(status, detail) {
