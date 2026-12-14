@@ -1,11 +1,15 @@
 # 前端
 
-Vue 3 + Vite + Element Plus。开发时 `/api` 请求由 `vite.config.js` 转发到后端 8000 端口。
+Vue 3、Vue Router 4、Vite 和 Element Plus。开发时，Vite 将 `/api` 转发到本地 8000 端口。请按根目录 README 先启动后端。
 
 ```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # 打包到 dist/
+npm ci
+npm run dev
+npm run build
 ```
 
-目前只有 `src/App.vue` 一个页面（选岗位、文字面试、结束），语音输入和报告页在此基础上加。
+- `src/App.vue` 负责导航与页面容器，`src/router.js` 注册路由。`/interview/:sessionId` 与 `/report/:sessionId` 通过属性传入会话编号。
+- `src/pages/home/` 调用 `interviewApi.positions()` 和 `interviewApi.start()`。备选岗位来自后端，卡片标签取本地题库的前三个不同技术考点。换题库后重启 Vite 或重新构建可更新标签。
+- `src/userId.js` 导出 `getUserId()`，创建面试和查询历史时共用。历史、题库和报告路由暂用公共占位页，页面接入时替换路由的 component 即可。
+- `src/styles/tokens.css` 定义颜色、字号和间距。`src/components/common/` 下的 PageHeader 接收 title 和默认插槽，EmptyState 接收 description、action 并触发 action 事件，ErrorBlock 接收 message 并触发 retry 事件。
+- 样例别名指向仓库的接口样例目录，例如 `import report from '@samples/report.json'`。

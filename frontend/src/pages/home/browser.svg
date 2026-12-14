@@ -1,0 +1,52 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" fill="none">
+  <defs>
+    <linearGradient id="glass" x2=".8" y2="1">
+      <stop stop-color="#f6faff"/><stop offset="1" stop-color="#91c2ff"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" x2=".6" y2="1">
+      <stop stop-color="#a1ccff"/><stop offset=".43" stop-color="#59a0ff"/><stop offset="1" stop-color="#1d6ce2"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" x2=".8" y2="1">
+      <stop stop-color="#66a8ff"/><stop offset=".65" stop-color="#398cff"/><stop offset="1" stop-color="#1b73f4"/>
+    </linearGradient>
+    <linearGradient id="pointer" x2=".7" y2="1">
+      <stop stop-color="#ffffff"/><stop offset="1" stop-color="#81b9ff"/>
+    </linearGradient>
+    <filter id="blur" x="-60%" y="-100%" width="220%" height="300%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <path id="star" d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9"/>
+    <g id="cube">
+      <path d="M0 0 12-6 24 0 12 6Z" fill="#d2e7ff"/>
+      <path d="M0 0 12 6V20L0 14Z" fill="#9ac7ff"/>
+      <path d="M12 6 24 0V14L12 20Z" fill="#59a0ff"/>
+    </g>
+  </defs>
+  <path d="M34 129 162 71 292 130 164 190Z" stroke="#a3cdff" stroke-dasharray="3 5"/>
+  <path d="M70 133 152 94 259 137 171 182Z" fill="#4090ff" opacity=".27" filter="url(#blur)"/>
+  <use xlink:href="#cube" transform="translate(48 109) scale(.8)"/>
+  <use xlink:href="#cube" transform="translate(252 83) scale(.58)"/>
+  <use xlink:href="#star" transform="translate(70 56)" fill="#72b0ff"/>
+  <use xlink:href="#star" transform="translate(240 36) scale(.7)" fill="#60a5ff"/>
+  <circle cx="264" cy="58" r="3" fill="#badaff"/>
+  <g transform="matrix(1 -.23 0 1 87 49)">
+    <rect x="4" y="2" width="126" height="106" rx="13" fill="#80b8ff"/>
+    <rect width="126" height="106" rx="13" fill="url(#glass)" stroke="#a2ccff"/>
+    <rect x="1" y="1" width="124" height="104" rx="12" stroke="white" opacity=".8"/>
+    <path d="M2 24H124" stroke="#92c3ff"/>
+    <g fill="#5ea3ff"><circle cx="14" cy="12" r="3"/><circle cx="24" cy="12" r="3"/><circle cx="34" cy="12" r="3"/></g>
+    <path d="M50 12H111" stroke="white" stroke-width="6" stroke-linecap="round"/>
+    <rect x="13" y="35" width="36" height="37" rx="5" fill="#84bbff"/>
+    <path d="M15 83H42M15 92H34" stroke="white" stroke-width="5" stroke-linecap="round"/>
+    <rect x="39" y="38" width="105" height="83" rx="11" fill="#2a69c8" opacity=".3" filter="url(#blur)"/>
+    <rect x="38" y="36" width="109" height="91" rx="12" fill="url(#edge)"/>
+    <rect x="33" y="33" width="109" height="91" rx="12" fill="url(#face)" stroke="#96c5ff" stroke-width="1.5"/>
+    <path d="m71 64-16 14 16 15m33-29 16 14-16 15M94 55 81 101" stroke="#145fd3" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" opacity=".5" transform="translate(1 3)"/>
+    <path d="m71 64-16 14 16 15m33-29 16 14-16 15M94 55 81 101" stroke="white" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g stroke-linejoin="round">
+    <path d="m206 118 46 25-18 6 12 20-10 5-13-20-12 13Z" stroke="#2b70d6" stroke-width="4" fill="#2b70d6"/>
+    <path d="m204 114 46 25-18 6 12 20-10 5-13-20-12 13Z" stroke="white" stroke-width="2.5" fill="url(#pointer)"/>
+  </g>
+  <use xlink:href="#star" transform="translate(107 171) scale(.6)" fill="#7bb5ff"/>
+</svg>
