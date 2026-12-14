@@ -183,7 +183,7 @@ function onVoiceBusy(busy) {
 
       <footer v-if="!finished" class="composer voice-composer">
         <el-alert v-if="voiceError || sendError" :title="voiceError || sendError" type="error" show-icon :closable="false" />
-        <el-input v-model="input" type="textarea" :rows="3" resize="none" :disabled="sending"
+        <el-input v-model="input" type="textarea" :autosize="{ minRows: 3, maxRows: 8 }" resize="none" :disabled="sending"
                   aria-label="回答" placeholder="Ctrl + Enter 发送" @keydown="onKeydown" @input="onInput" />
         <div class="actions">
           <VoiceInput :disabled="sending || speaking" :duration="voice?.duration_sec" @result="onVoiceResult" @error="onVoiceError"
