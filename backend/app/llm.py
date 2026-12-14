@@ -14,7 +14,13 @@ class LLMError(RuntimeError):
 
 
 def chat(messages: list[dict], *, temperature: float = 0.7, max_tokens: int = 800,
-         json_mode: bool = False, timeout: float = 60) -> str:
+         json_mode: bool = False, timeout: float = 60, asr: bool = False) -> str:
+    if asr:
+        if not settings.asr_api_key:
+            raise LLMError("没有配置语音识别密钥")
+        # 语音接口只接收音频消息，不发送文本模型的思考和采样参数。
+        return _complete({"model": "qwen3-asr-flash", "messages": messages, "stream": False},
+                         settings.asr_base_url, settings.asr_api_key, timeout)
     if not settings.llm_api_key:
         raise LLMError("没有配置 LLM_API_KEY，请在仓库根目录的 .env 里填写")
     body: dict = {
@@ -27,18 +33,28 @@ def chat(messages: list[dict], *, temperature: float = 0.7, max_tokens: int = 80
     }
     if json_mode:
         body["response_format"] = {"type": "json_object"}
+    return _complete(body, settings.llm_base_url, settings.llm_api_key, timeout)
+
+
+def _complete(body: dict, base_url: str, api_key: str, timeout: float) -> str:
     try:
         with httpx.Client(timeout=timeout, trust_env=settings.llm_use_proxy) as client:
             r = client.post(
-                settings.llm_base_url.rstrip("/") + "/chat/completions",
-                headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+                base_url.rstrip("/") + "/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}"},
                 json=body,
             )
     except httpx.HTTPError as e:
         raise LLMError(f"连不上大模型接口：{e}") from e
     if r.status_code != 200:
         raise LLMError(f"大模型接口返回 {r.status_code}：{r.text[:300]}")
-    return r.json()["choices"][0]["message"]["content"] or ""
+    try:
+        content = r.json()["choices"][0]["message"]["content"]
+    except (ValueError, TypeError, KeyError, IndexError) as exc:
+        raise LLMError("模型响应格式异常") from exc
+    if not isinstance(content, str):
+        raise LLMError("模型没有返回文字")
+    return content
 
 
 def chat_json(messages: list[dict], **kwargs) -> dict:

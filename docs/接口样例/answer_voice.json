@@ -1,6 +1,7 @@
 {
   "text": "JVM 内存分成堆和虚拟机栈，堆放对象实例，栈里是栈帧，然后就是方法区，应该是这样。",
   "input_type": "voice",
+  "expected_turns": 3,
   "duration_sec": 14.6,
   "asr": {
     "provider": "qwen-asr",

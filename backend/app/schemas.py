@@ -52,6 +52,7 @@ class Answer(BaseModel):
     input_type: Literal["text", "voice"] = "text"
     duration_sec: float | None = None
     asr: AsrInfo | None = None
+    expected_turns: int | None = Field(default=None, ge=0)
 
 
 class TurnEvaluation(BaseModel):
@@ -118,6 +119,8 @@ class Turn(BaseModel):
     tier: str | None = None
     input_type: Literal["text", "voice"] | None = None
     duration_sec: float | None = None
+    asr: AsrInfo | None = None
+    expression_stats: ExpressionStats | None = None
 
 
 class QuestionSummary(BaseModel):
