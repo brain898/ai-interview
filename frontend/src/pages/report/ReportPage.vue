@@ -94,6 +94,7 @@ function renderChart() {
   const primary = token('--primary', '#409EFF')
   const ink = token('--ink', '#303133')
   const line = token('--line', '#EBEEF5')
+  const fontSize = Number.parseFloat(token('--font-small', '13px')) || 13
   chart = echarts.init(radarEl.value)
   chart.setOption({
     color: [primary],
@@ -102,7 +103,7 @@ function renderChart() {
       indicator: DIMENSIONS.map((item) => ({ name: item.label, max: 5 })),
       radius: '68%',
       splitNumber: 5,
-      axisName: { color: ink, fontSize: 13 },
+      axisName: { color: ink, fontSize },
       splitLine: { lineStyle: { color: line } },
       axisLine: { lineStyle: { color: line } },
     },
@@ -327,7 +328,7 @@ h2 {
 }
 .problem {
   border: 1px solid var(--line);
-  border-radius: var(--space-1);
+  border-radius: var(--radius);
   background: var(--paper);
 }
 .problem :deep(.el-card__body) {
