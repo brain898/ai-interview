@@ -4,7 +4,7 @@
 import { ref, computed, nextTick, onMounted, getCurrentInstance } from 'vue'
 import { interviewApi } from '../../api/interview'
 // TODO：杨智瑜的录音组件合进来后改成 import VoiceInput from '../../components/voice/VoiceInput.vue'
-import VoiceInput from './FakeVoiceInput.vue'
+import VoiceInput from '../../components/voice/VoiceInput.vue'
 
 const props = defineProps({ sessionId: { type: String, required: true } })
 
@@ -28,6 +28,8 @@ const finished = ref(false)
 const input = ref('')
 const sending = ref(false)
 const sendError = ref('')
+const voiceError = ref('')
+const recording = ref(false)
 const voice = ref(null)          // 最近一次识别结果，学生清空输入框后作废
 const listEl = ref(null)
 
@@ -74,7 +76,8 @@ function buildAnswer(text) {
 }
 
 async function send() {
-  if (!canSend.value) return
+  if (!canSend.value || recording.value) return
+  voiceError.value = ''
   const text = input.value.trim()
   const answer = buildAnswer(text)
   messages.value.push({ role: 'student', text })
@@ -107,17 +110,30 @@ function onKeydown(e) {
 }
 
 function onInput(value) {
+  voiceError.value = ''
   if (!value.trim()) voice.value = null
 }
 
 function onVoiceResult(result) {
-  voice.value = result
-  input.value = result.text
+  // 录音只追加到草稿，原始识别文字单独保留，发送时再判断有没有编辑。
+  const previous = voice.value
+  voice.value = previous ? {
+    ...result,
+    text: previous.text + '\n' + result.text,
+    duration_sec: Number((previous.duration_sec + result.duration_sec).toFixed(3)),
+  } : result
+  input.value = input.value.trim() ? input.value.trimEnd() + '\n' + result.text : result.text
+  voiceError.value = ''
   sendError.value = ''
 }
 
 function onVoiceError(message) {
-  sendError.value = message
+  voiceError.value = message
+}
+
+function onVoiceBusy(busy) {
+  recording.value = busy
+  if (busy) voiceError.value = ''
 }
 
 // 跳页：骨架装好 vue-router 后走路由，没装时直接改地址
@@ -153,13 +169,14 @@ function go(path) {
         <div v-if="sending" class="msg interviewer typing">……</div>
       </div>
 
-      <footer v-if="!finished" class="composer">
-        <el-alert v-if="sendError" :title="sendError" type="error" show-icon :closable="false" />
+      <footer v-if="!finished" class="composer voice-composer">
+        <el-alert v-if="voiceError || sendError" :title="voiceError || sendError" type="error" show-icon :closable="false" />
         <el-input v-model="input" type="textarea" :rows="3" resize="none" :disabled="sending"
                   placeholder="Ctrl + Enter 发送" @keydown="onKeydown" @input="onInput" />
         <div class="actions">
-          <VoiceInput :disabled="sending" @result="onVoiceResult" @error="onVoiceError" />
-          <el-button type="primary" :loading="sending" :disabled="!canSend" @click="send">
+          <VoiceInput :disabled="sending" :duration="voice?.duration_sec" @result="onVoiceResult" @error="onVoiceError"
+                      @busy="onVoiceBusy" />
+          <el-button v-show="!recording" type="primary" :loading="sending" :disabled="!canSend || recording" @click="send">
             {{ sendError ? '重试' : '发送' }}
           </el-button>
         </div>
@@ -171,6 +188,8 @@ function go(path) {
     </template>
   </div>
 </template>
+
+<style scoped src="../../components/voice/composer.css"></style>
 
 <style scoped>
 /* TODO：杨智瑜的 tokens.css 合进来后，字号和间距换成里面的变量 */

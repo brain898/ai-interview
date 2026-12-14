@@ -1,0 +1,24 @@
+.voice-composer {
+  background: var(--paper);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  padding: var(--space-2);
+  box-shadow: var(--shadow);
+}
+.voice-composer:focus-within { border-color: var(--el-color-primary-light-3); }
+.voice-composer :deep(.el-textarea__inner) {
+  font-size: var(--font-body);
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+.voice-composer .actions {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+  align-items: center;
+}
+.voice-composer .actions :deep(.el-button) { border-radius: var(--space-1); }
+@media (max-width: 420px) {
+  .voice-composer { padding: var(--space-1); }
+  .voice-composer .actions { padding-top: var(--space-1); }
+}
