@@ -9,8 +9,7 @@ import PageHeader from '../../components/common/PageHeader.vue'
 import EmptyState from '../../components/common/EmptyState.vue'
 import ErrorBlock from '../../components/common/ErrorBlock.vue'
 import InterviewerAvatar from './InterviewerAvatar.vue'
-// TODO：杨智瑜的录音组件合进来后改成 import VoiceInput from '../../components/voice/VoiceInput.vue'
-import VoiceInput from './FakeVoiceInput.vue'
+import VoiceInput from '../../components/voice/VoiceInput.vue'
 
 const props = defineProps({ sessionId: { type: String, required: true } })
 const router = useRouter()
@@ -24,12 +23,15 @@ const finished = ref(false)
 const input = ref('')
 const sending = ref(false)
 const sendError = ref('')
-const voice = ref(null)          // 最近一次识别结果，学生清空输入框后作废
+const voiceError = ref('')
+const recording = ref(false)
+const voice = ref(null)          // 本轮累计识别结果，学生清空输入框后作废
 const listEl = ref(null)
 const speaking = ref(false)       // 头像是否播说话段
 let speakTimer = null
+let pendingSync = null
 
-const canSend = computed(() => input.value.trim() && !sending.value && !finished.value)
+const canSend = computed(() => input.value.trim() && !recording.value && !sending.value && !finished.value)
 
 onMounted(load)
 onBeforeUnmount(() => clearTimeout(speakTimer))
@@ -37,7 +39,8 @@ onBeforeUnmount(() => clearTimeout(speakTimer))
 // 面试官不出声，说话段只是动画。时长按一般阅读速度估：每字 0.22 秒，最短 2.5 秒，最长 15 秒
 function speak(text) {
   clearTimeout(speakTimer)
-  speaking.value = true
+  speaking.value = !finished.value
+  if (finished.value) return
   speakTimer = setTimeout(() => { speaking.value = false }, Math.min(15000, Math.max(2500, text.length * 220)))
 }
 
@@ -52,6 +55,15 @@ async function load() {
     positionName.value = positions.find((p) => p.id === record.position)?.name || record.position
     messages.value = record.turns.map((t) => ({ role: t.role, text: t.text }))
     finished.value = record.finished
+    if (pendingSync) {
+      if (messages.value[pendingSync.expected_turns]?.text === pendingSync.text) {
+        voice.value = null
+      } else {
+        input.value = pendingSync.text
+        voiceError.value = '面试已更新，请核对最新问题'
+      }
+      pendingSync = null
+    }
   } catch (e) {
     loadError.value = { status: e.status, message: e.message }
   } finally {
@@ -81,8 +93,9 @@ function buildAnswer(text) {
 
 async function send() {
   if (!canSend.value) return
+  voiceError.value = ''
   const text = input.value.trim()
-  const answer = buildAnswer(text)
+  const answer = { ...buildAnswer(text), expected_turns: messages.value.length }
   messages.value.push({ role: 'student', text })
   input.value = ''
   sending.value = true
@@ -90,15 +103,24 @@ async function send() {
   scrollDown()
   try {
     const r = await interviewApi.answer(props.sessionId, answer)
+    if (!r?.message?.text) throw new Error('回复异常，请重试')
     voice.value = null
     messages.value.push({ role: 'interviewer', text: r.message.text })
-    speak(r.message.text)
     finished.value = r.message.finished
+    speak(r.message.text)
   } catch (e) {
     // 发送失败：撤回刚才那条，把文字放回输入框，学生点「重试」或改了再发
     messages.value.pop()
-    input.value = text
-    sendError.value = e.message
+    if (e.status === 409) {
+      // 请求可能已经成功，只是响应丢失。刷新记录，绝不自动把旧回答投给下一题。
+      pendingSync = answer
+      await load()
+    } else if (e.status === 404) {
+      loadError.value = { status: 404, message: e.message }
+    } else {
+      input.value = text
+      sendError.value = e.message
+    }
   } finally {
     sending.value = false
     scrollDown()
@@ -113,17 +135,32 @@ function onKeydown(e) {
 }
 
 function onInput(value) {
+  voiceError.value = ''
+  sendError.value = ''
   if (!value.trim()) voice.value = null
 }
 
 function onVoiceResult(result) {
-  voice.value = result
-  input.value = result.text
+  // 录音只追加到草稿，原始识别文字单独保留，发送时再判断有没有编辑。
+  const previous = voice.value
+  voice.value = previous ? {
+    ...result,
+    provider: previous.provider === result.provider ? result.provider : 'mixed',
+    text: previous.text + '\n' + result.text,
+    duration_sec: Number((previous.duration_sec + result.duration_sec).toFixed(3)),
+  } : result
+  input.value = input.value.trim() ? input.value.trimEnd() + '\n' + result.text : result.text
+  voiceError.value = ''
   sendError.value = ''
 }
 
 function onVoiceError(message) {
-  sendError.value = message
+  voiceError.value = message
+}
+
+function onVoiceBusy(busy) {
+  recording.value = busy
+  if (busy) voiceError.value = ''
 }
 </script>
 
@@ -144,13 +181,14 @@ function onVoiceError(message) {
         <div v-if="sending" class="msg interviewer typing" aria-label="面试官正在回复">……</div>
       </div>
 
-      <footer v-if="!finished" class="composer">
-        <el-alert v-if="sendError" :title="sendError" type="error" show-icon :closable="false" />
+      <footer v-if="!finished" class="composer voice-composer">
+        <el-alert v-if="voiceError || sendError" :title="voiceError || sendError" type="error" show-icon :closable="false" />
         <el-input v-model="input" type="textarea" :rows="3" resize="none" :disabled="sending"
                   aria-label="回答" placeholder="Ctrl + Enter 发送" @keydown="onKeydown" @input="onInput" />
         <div class="actions">
-          <VoiceInput :disabled="sending" @result="onVoiceResult" @error="onVoiceError" />
-          <el-button type="primary" :loading="sending" :disabled="!canSend" @click="send">
+          <VoiceInput :disabled="sending || speaking" :duration="voice?.duration_sec" @result="onVoiceResult" @error="onVoiceError"
+                      @busy="onVoiceBusy" />
+          <el-button v-show="!recording" type="primary" :loading="sending" :disabled="!canSend" @click="send">
             {{ sendError ? '重试' : '发送' }}
           </el-button>
         </div>
@@ -163,6 +201,8 @@ function onVoiceError(message) {
     </template>
   </section>
 </template>
+
+<style scoped src="../../components/voice/composer.css"></style>
 
 <style scoped>
 .interview {

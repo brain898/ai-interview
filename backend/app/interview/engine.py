@@ -13,8 +13,10 @@ import random
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
+from threading import Lock
 from typing import Callable, Protocol
 
+from ..asr import analyze_expression
 from ..schemas import Answer, Chunk, InterviewerMessage, Question, TurnEvaluation
 from . import rules
 from .policy import decide
@@ -84,6 +86,7 @@ class InterviewSession:
     _used_follow_ups: set[str] = field(default_factory=set)
     _pulled_back: bool = False
     _rng: random.Random = field(default_factory=random.Random)
+    lock: Lock = field(default_factory=Lock, init=False, repr=False, compare=False)
 
     def __post_init__(self):
         if self.seed is not None:
@@ -104,16 +107,25 @@ class InterviewSession:
             raise RuntimeError("面试已经结束")
         if self.current is None:
             raise RuntimeError("还没开始，请先调用 start()")
-        self.turns.append({"role": "student", "text": ans.text, "input_type": ans.input_type,
-                           "duration_sec": ans.duration_sec, "question_id": self.current.id})
+        # 评分看校对后的回答，语速和口头禅只看实际说过的部分。
+        asr = ans.asr if ans.input_type == "voice" else None
+        duration = ans.duration_sec if asr else None
+        stats = analyze_expression(asr.raw_text if asr else ans.text, duration)
+        turn = {"role": "student", "text": ans.text, "input_type": ans.input_type,
+                "duration_sec": duration, "question_id": self.current.id,
+                "expression_stats": stats.model_dump()}
+        if asr:
+            turn["asr"] = asr.model_dump()
 
         stage = self.stage
         if stage == "reverse_qa":
+            self.turns.append(turn)
             self.finished = True
             return self._emit("answer_reverse", reverse_question=ans.text, finished=True)
 
         chunks = self.retriever(ans.text, self.position, 5) if self.retriever and stage != "self_intro" else []
         ev = self.evaluator.evaluate(self.current, ans, chunks)
+        self.turns.append(turn)
         self.evaluations.append(ev)
 
         if stage == "self_intro":
@@ -222,10 +234,10 @@ class InterviewSession:
             "finished": self.finished,
             "stage": self.stage,
             "tier": self.tier,
-            "turns": self.turns,
+            "turns": self.turns.copy(),
             "evaluations": [e.model_dump() for e in self.evaluations],
             "questions": [{"question_id": r.question_id, "stage": r.stage, "topic": r.topic,
                            "score": r.score, "follow_ups": r.follow_ups} for r in self.records],
-            "tier_trace": self.tier_trace,
-            "decisions": self.decisions,
+            "tier_trace": self.tier_trace.copy(),
+            "decisions": self.decisions.copy(),
         }
