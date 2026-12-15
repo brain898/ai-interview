@@ -188,12 +188,26 @@ def _fallback_problems(record: SessionRecord, pairs: list[tuple[TurnEvaluation, 
     return [Problem(question_id=qid, quote=item[1], issue=item[2]) for qid, item in ordered]
 
 
+def _positive_comment_text(comment: str) -> str:
+    """从点评里取出亮点部分，避免把“漏掉要点/建议补充”误当成亮点。"""
+    text = _clean_comment(comment)
+    for marker in ("。建议", "；建议", "，建议", "。但", "，但", "但漏", "。不过", "，不过"):
+        index = text.find(marker)
+        if index > 0:
+            text = text[:index].strip()
+            break
+    return text
+
+
 def _fallback_highlights(per_question: list[dict], pairs: list[tuple[TurnEvaluation, Any]]) -> list[str]:
     result: list[str] = []
     for item in sorted(per_question, key=lambda x: x["score"], reverse=True):
+        # 分数不高时，逐题点评里主要是问题描述；不能仅因为没有“命中”二字就当作亮点。
+        if item["score"] < 3.5:
+            continue
         comments = [ev.comment for ev, _ in pairs if ev.question_id == item["question_id"]]
         for raw in comments:
-            text = _clean_comment(raw)
+            text = _positive_comment_text(raw)
             if text and "命中" not in text and text not in result:
                 result.append(text)
                 break

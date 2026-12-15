@@ -91,6 +91,28 @@ def test_clean_comment_strips_stacked_prefixes():
     assert _clean_comment("[兜底] 占位评估：建议先给结论，再展开要点。") == "建议先给结论，再展开要点。"
 
 
+def test_evaluator_falls_back_when_comment_is_empty(monkeypatch):
+    def fake_chat_json(*args, **kwargs):
+        return {
+            "scores": {"correctness": 4, "depth": 3, "logic": 4, "job_fit": 3, "fluency": 4},
+            "hit_points": ["数组"],
+            "missed_points": [],
+            "keywords": ["HashMap"],
+            "off_topic": False,
+            "gave_up": False,
+            "comment": "   ",
+            "evidence": ["数组"],
+        }
+
+    monkeypatch.setattr("app.evaluation.evaluator.llm.chat_json", fake_chat_json)
+
+    result = LLMEvaluator().evaluate(QUESTION, Answer(text="数组加链表。"), [])
+
+    assert result.turn_index == 1
+    assert result.comment.startswith("[兜底]")
+    assert "建议" in result.comment
+
+
 def test_evaluator_falls_back_when_llm_fails(monkeypatch):
     def fail(*args, **kwargs):
         raise llm.LLMError("模型暂时不可用")
@@ -158,6 +180,28 @@ def test_report_falls_back_when_summary_call_fails(monkeypatch):
     assert report.weak_topics == ["JVM", "Java 基础", "并发", "集合框架", "系统设计"]
     assert report.highlights or report.problems or report.suggestions
     assert all(problem.quote for problem in report.problems)
+
+
+def test_report_fallback_highlights_ignore_weak_comments(monkeypatch):
+    record = _sample_record()
+    first = record.questions[0]
+    first.score = 4.0
+    for evaluation in record.evaluations:
+        if evaluation.question_id == first.question_id:
+            evaluation.comment = "能说出运行时数据区的组成。建议继续补充每个区域的作用。"
+        elif evaluation.comment:
+            evaluation.comment = "能提到部分要点，但漏掉了关键机制。建议先给结论再展开。"
+
+    def fail(*args, **kwargs):
+        raise llm.LLMError("汇总接口超时")
+
+    monkeypatch.setattr("app.evaluation.report.llm.chat_json", fail)
+
+    report = build_report(record, load_weights("java_backend"))
+
+    assert report.degraded is True
+    # 低分题的点评是在说问题，不能原样当成亮点；高分点评只保留建议之前的积极部分。
+    assert report.highlights == ["能说出运行时数据区的组成"]
 
 
 def test_report_rejects_invented_quote(monkeypatch):

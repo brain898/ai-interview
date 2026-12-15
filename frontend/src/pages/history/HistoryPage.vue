@@ -1,5 +1,5 @@
 <script setup>
-// 历史记录（项旭）。只展示已生成报告的面试，点击进入对应报告。
+// 历史记录（项旭）。展示已结束的面试；报告未生成时，点击进入报告页会自动生成。
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { reportApi } from '../../api/report'

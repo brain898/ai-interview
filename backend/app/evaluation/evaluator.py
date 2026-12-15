@@ -148,6 +148,11 @@ class LLMEvaluator:
         answer_text = answer.text or ""
         evidence = [item for item in evidence if item in answer_text]
 
+        comment = str(data.get("comment", "")).strip()
+        if not comment:
+            # 没有点评的逐题结果对报告没有帮助，按解析失败处理，改用关键词评估兜底。
+            raise ValueError("comment 为空")
+
         overall = round(sum(scores[d] for d in CONTENT_DIMENSIONS) / len(CONTENT_DIMENSIONS), 2)
         return TurnEvaluation(
             question_id=question.id,
@@ -159,6 +164,6 @@ class LLMEvaluator:
             keywords=keywords,
             off_topic=_bool(data.get("off_topic"), "off_topic"),
             gave_up=_bool(data.get("gave_up"), "gave_up"),
-            comment=str(data.get("comment", "")).strip()[:600],
+            comment=comment[:600],
             evidence=evidence,
         )

@@ -34,6 +34,7 @@ const radarEl = ref(null)
 const starting = ref(false)
 const startError = ref('')
 let chart = null
+let chartObserver = null
 let left = false
 
 const questionMap = computed(() => new Map(
@@ -119,6 +120,15 @@ function renderChart() {
       }],
     }],
   })
+  observeChart()
+}
+
+function observeChart() {
+  if (!radarEl.value || typeof ResizeObserver === 'undefined') return
+  chartObserver?.disconnect()
+  // 收起/展开侧边导航不会触发 window.resize，用容器尺寸监听保证雷达图跟随重排。
+  chartObserver = new ResizeObserver(() => resizeChart())
+  chartObserver.observe(radarEl.value)
 }
 
 function resizeChart() {
@@ -126,6 +136,8 @@ function resizeChart() {
 }
 
 function disposeChart() {
+  chartObserver?.disconnect()
+  chartObserver = null
   chart?.dispose()
   chart = null
 }
@@ -202,6 +214,16 @@ async function practice() {
                   :disable-transitions="true">{{ topic }}</el-tag>
         </div>
       </div>
+
+      <section v-if="report.highlights?.length" class="block">
+        <h2>回答亮点</h2>
+        <ul class="highlights">
+          <li v-for="(text, i) in report.highlights" :key="`highlight-${i}`">
+            <el-tag type="success" effect="light" size="small" :disable-transitions="true">亮点</el-tag>
+            <span>{{ text }}</span>
+          </li>
+        </ul>
+      </section>
 
       <section v-if="report.problems?.length" class="block">
         <h2>具体问题</h2>
@@ -353,6 +375,24 @@ h2 {
   margin: 0;
   line-height: 1.75;
   overflow-wrap: anywhere;
+}
+.highlights {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.highlights li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.highlights .el-tag {
+  flex-shrink: 0;
 }
 .suggestions {
   margin: 0;
