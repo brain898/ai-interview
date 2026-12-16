@@ -10,18 +10,21 @@ from pydantic import BaseModel
 
 from . import llm
 from .asr.routes import router as asr_router
-from .config import settings
+from .config import get, settings
 from .evaluation.placeholder import KeywordEvaluator
 from .interview import rules
 from .interview.engine import InterviewSession
 from .interview.question_bank import QuestionBank
 from .interview.speaker import POSITION_NAMES, LLMSpeaker
+from .rag.routes import router as rag_router
 from .schemas import Answer, InterviewerMessage
 
 logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(title="AI 模拟面试")
 app.include_router(asr_router)
+if get("RAG_DEBUG_ENABLED") == "1":
+    app.include_router(rag_router)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_methods=["*"], allow_headers=["*"])
 
