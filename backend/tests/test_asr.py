@@ -211,6 +211,18 @@ def test_cached_bilingual_fallback(monkeypatch):
     service._local.assert_called_once()
 
 
+def test_empty_bilingual_result_tries_whisper(monkeypatch):
+    from app.asr import bilingual
+
+    monkeypatch.setattr(bilingual, "available", lambda: True)
+    monkeypatch.setattr(bilingual, "paraformer", Mock(return_value=""))
+    llm._complete.side_effect = llm.LLMError("timeout")
+    res = upload(wav())
+    assert res.status_code == 200 and res.json()["provider"] == "whisper-local"
+    service._local.return_value = ""
+    assert upload(wav()).status_code == 400
+
+
 def test_deepseek_only_uses_its_own_key(monkeypatch):
     from app.asr import bilingual
 

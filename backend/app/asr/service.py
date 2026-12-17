@@ -73,13 +73,18 @@ def transcribe(audio: bytes, filename: str) -> AsrResult:
         choices = [mode] if local_only else (
             ["paraformer-local", "whisper-local"] if bilingual.available() else ["whisper-local"]
         )
+        ran = False
         for provider in choices:
             try:
                 text = bilingual.paraformer(pcm) if provider == "paraformer-local" else _local(pcm)
-                break
             except Exception as exc:
                 log.warning("%s 不可用（%s）", provider, type(exc).__name__)
-        else:
+                continue
+            ran = True
+            # 识别结果为空时继续试下一个本地模型，全部为空才提示没听清。
+            if text:
+                break
+        if not ran:
             raise AudioError(502, "语音识别暂不可用，请重试或改用文字输入")
     if not text:
         raise AudioError(400, "没有听清，请重新录音或改用文字输入")

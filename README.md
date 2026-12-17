@@ -2,7 +2,7 @@
 
 2026 软服实验室新生实训作品。学生选岗位，用语音或文字和 AI 面试官面一场，面试官会根据回答追问，结束后生成多维度评估报告。
 
-> 2026-12-17 双语分支。已支持文字回答和中英文录音转写，正式评估、报告页、知识库检索还在开发。
+> 2026-12-17 更新。已支持文字回答和中英文录音转写，正式评估、报告页、知识库检索还在开发。
 
 ## 提交材料位置
 
@@ -19,7 +19,7 @@
 | 前端 | Vue 3 + Vite + Element Plus |
 | 后端 | Python 3.10+、FastAPI |
 | 大模型 | DeepSeek（阿里云百炼，OpenAI 兼容接口） |
-| 语音识别 | 本地 Paraformer 或 faster-whisper，可选百炼和 DeepSeek ASR |
+| 语音识别 | 默认阿里云百炼 qwen3-asr-flash，可选 DeepSeek ASR；离线时用本地 Paraformer 或 faster-whisper |
 | 知识库检索 | BM25 + 向量混合检索（开发中） |
 | 存储 | SQLite（开发中） |
 
