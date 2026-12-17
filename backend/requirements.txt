@@ -7,3 +7,6 @@ pytest>=8
 # faster-whisper 及其 FFmpeg 音频解码依赖
 faster-whisper>=1.1,<2
 av>=12
+# 本机中英文识别，模型由 scripts/prepare_bilingual_asr.py 单独准备
+numpy>=1.23
+sherpa-onnx>=1.12.20,<2
