@@ -262,6 +262,11 @@ async function practice() {
               </div>
             </template>
             <p class="comment">{{ item.comment }}</p>
+            <div v-if="item.references?.length" class="references">
+              <span class="references-label">知识库参考</span>
+              <el-tag v-for="ref in item.references" :key="ref" effect="plain" size="small"
+                      :disable-transitions="true">{{ ref }}</el-tag>
+            </div>
           </el-collapse-item>
         </el-collapse>
       </section>
@@ -442,6 +447,17 @@ h2 {
   line-height: 1.8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.references {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.references-label {
+  color: var(--muted);
+  font-size: var(--font-small);
 }
 @media (max-width: 640px) {
   .summary {
