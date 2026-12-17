@@ -1,0 +1,257 @@
+{
+  "description": "RAG-04 双岗位检索评测集：每岗 15 条查询，另列跨岗、无匹配、空输入、非法岗位和非法 Top-K 场景。",
+  "data_version": "2026-12-17 工作区题库与知识库；按 DATA-02.2 方法对 25 个交接文件复算为 5c9a92fb2976，收尾复核替代无法复现的 d613c3ed151a/b9c27b90801a",
+  "top_k": 5,
+  "hit_definition": "前 5 条结果中存在一条 position 与查询岗位一致且 topic 等于 expected_topic 的片段，记为命中。",
+  "min_hit_rate": 0.8,
+  "queries": [
+    {
+      "id": "J01",
+      "position": "java_backend",
+      "category": "term",
+      "query": "== 和 equals 比较引用时有什么区别",
+      "expected_topic": "Java 基础"
+    },
+    {
+      "id": "J02",
+      "position": "java_backend",
+      "category": "paraphrase",
+      "query": "为什么 new String 和字面量的 equals 相等但 == 不相等",
+      "expected_topic": "Java 基础"
+    },
+    {
+      "id": "J03",
+      "position": "java_backend",
+      "category": "term",
+      "query": "HashMap 的桶定位和扩容是怎么做的",
+      "expected_topic": "集合框架"
+    },
+    {
+      "id": "J04",
+      "position": "java_backend",
+      "category": "term",
+      "query": "synchronized 和 ReentrantLock 有什么区别",
+      "expected_topic": "并发"
+    },
+    {
+      "id": "J05",
+      "position": "java_backend",
+      "category": "follow_up",
+      "query": "公平锁下 tryLock 还能抢到锁吗",
+      "expected_topic": "并发"
+    },
+    {
+      "id": "J06",
+      "position": "java_backend",
+      "category": "term",
+      "query": "JVM 运行时数据区哪些线程共享哪些线程私有",
+      "expected_topic": "JVM"
+    },
+    {
+      "id": "J07",
+      "position": "java_backend",
+      "category": "paraphrase",
+      "query": "循环引用的对象会被垃圾回收吗",
+      "expected_topic": "JVM"
+    },
+    {
+      "id": "J08",
+      "position": "java_backend",
+      "category": "term",
+      "query": "InnoDB 的 B+ 树索引为什么适合范围查询",
+      "expected_topic": "MySQL"
+    },
+    {
+      "id": "J09",
+      "position": "java_backend",
+      "category": "follow_up",
+      "query": "二级索引查询没有的列时为什么要回表",
+      "expected_topic": "MySQL"
+    },
+    {
+      "id": "J10",
+      "position": "java_backend",
+      "category": "term",
+      "query": "缓存穿透、击穿和雪崩分别是什么",
+      "expected_topic": "Redis"
+    },
+    {
+      "id": "J11",
+      "position": "java_backend",
+      "category": "follow_up",
+      "query": "布隆过滤器假阳性是怎么回事",
+      "expected_topic": "Redis"
+    },
+    {
+      "id": "J12",
+      "position": "java_backend",
+      "category": "paraphrase",
+      "query": "RR 隔离级别下两次普通读为什么可能看到不同结果",
+      "expected_topic": "事务与 MVCC"
+    },
+    {
+      "id": "J13",
+      "position": "java_backend",
+      "category": "scenario",
+      "query": "秒杀下单怎么防止库存超卖并且不重复扣减",
+      "expected_topic": "系统设计"
+    },
+    {
+      "id": "J14",
+      "position": "java_backend",
+      "category": "term",
+      "query": "Spring 构造器注入循环依赖怎么解决",
+      "expected_topic": "Spring IoC"
+    },
+    {
+      "id": "J15",
+      "position": "java_backend",
+      "category": "follow_up",
+      "query": "同一个类里的 this 调用为什么 AOP 不生效",
+      "expected_topic": "Spring AOP"
+    },
+    {
+      "id": "W01",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "盒模型和 box-sizing 的两种尺寸计算有什么区别",
+      "expected_topic": "CSS"
+    },
+    {
+      "id": "W02",
+      "position": "web_frontend",
+      "category": "follow_up",
+      "query": "父子元素的外边距为什么会合并，flow-root 有什么作用",
+      "expected_topic": "CSS"
+    },
+    {
+      "id": "W03",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "setTimeout 和 Promise.then 的微任务执行顺序",
+      "expected_topic": "JavaScript 事件循环"
+    },
+    {
+      "id": "W04",
+      "position": "web_frontend",
+      "category": "paraphrase",
+      "query": "宏任务和微任务队列的执行顺序是怎样的",
+      "expected_topic": "JavaScript 事件循环"
+    },
+    {
+      "id": "W05",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "浏览器从输入 URL 到页面渲染有哪些阶段",
+      "expected_topic": "浏览器渲染"
+    },
+    {
+      "id": "W06",
+      "position": "web_frontend",
+      "category": "scenario",
+      "query": "循环里读写 offsetWidth 为什么会引起布局抖动",
+      "expected_topic": "浏览器渲染"
+    },
+    {
+      "id": "W07",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "强缓存和协商缓存有什么区别",
+      "expected_topic": "HTTP 缓存"
+    },
+    {
+      "id": "W08",
+      "position": "web_frontend",
+      "category": "follow_up",
+      "query": "ETag 和 Last-Modified 同时存在时优先哪个，304 怎么处理",
+      "expected_topic": "HTTP 缓存"
+    },
+    {
+      "id": "W09",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "Vue 3 的 Proxy 怎么做依赖收集和触发更新",
+      "expected_topic": "Vue 响应式"
+    },
+    {
+      "id": "W10",
+      "position": "web_frontend",
+      "category": "paraphrase",
+      "query": "Vue 2 为什么直接新增属性检测不到",
+      "expected_topic": "Vue 响应式"
+    },
+    {
+      "id": "W11",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "什么情况下跨域请求会触发 OPTIONS 预检",
+      "expected_topic": "跨域"
+    },
+    {
+      "id": "W12",
+      "position": "web_frontend",
+      "category": "scenario",
+      "query": "长列表滚动卡顿怎么定位和优化",
+      "expected_topic": "性能优化"
+    },
+    {
+      "id": "W13",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "原型链上的属性查找和属性遮蔽怎么理解",
+      "expected_topic": "原型链与闭包"
+    },
+    {
+      "id": "W14",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "Promise.all 和 allSettled 有什么区别",
+      "expected_topic": "Promise 与 async"
+    },
+    {
+      "id": "W15",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "Vue 组件 v-model 默认的 prop 和事件是什么",
+      "expected_topic": "Vue 组件通信"
+    }
+  ],
+  "negative_cases": [
+    {
+      "id": "N01",
+      "kind": "cross_position",
+      "position": "web_frontend",
+      "query": "缓存穿透和缓存击穿怎么处理",
+      "expect": "结果不得出现 java_backend 片段"
+    },
+    {
+      "id": "N02",
+      "kind": "no_match",
+      "position": "java_backend",
+      "query": "海王星喷气羽流",
+      "expect": "返回空数组"
+    },
+    {
+      "id": "N03",
+      "kind": "empty_query",
+      "position": "java_backend",
+      "query": "",
+      "expect": "返回空数组"
+    },
+    {
+      "id": "N04",
+      "kind": "invalid_position",
+      "position": "unknown",
+      "query": "JVM 运行时数据区",
+      "expect": "返回空数组"
+    },
+    {
+      "id": "N05",
+      "kind": "invalid_top_k",
+      "position": "java_backend",
+      "query": "JVM 运行时数据区",
+      "top_k": 0,
+      "expect": "返回空数组"
+    }
+  ]
+}

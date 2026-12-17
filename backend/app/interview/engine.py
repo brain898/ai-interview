@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import logging
 import random
 import uuid
 from dataclasses import dataclass, field
@@ -17,11 +18,14 @@ from threading import Lock
 from typing import Callable, Protocol
 
 from ..asr import analyze_expression
+from ..rag.project_questions import ContextTurn, SelectedQuestion
 from ..schemas import Answer, Chunk, InterviewerMessage, Question, TurnEvaluation
 from . import rules
 from .policy import decide
 from .question_bank import QuestionBank
 from .speaker import SpeakContext
+
+logger = logging.getLogger(__name__)
 
 
 class Evaluator(Protocol):
@@ -33,6 +37,7 @@ class Speaker(Protocol):
 
 
 Retriever = Callable[[str, str, int], list[Chunk]]
+ProjectRetriever = Callable[..., SelectedQuestion | Question | None]
 
 SELF_INTRO = Question(id="self_intro", position="common", type="behavior", topic="自我介绍",
                       difficulty=1, question="请做一个简单的自我介绍",
@@ -66,6 +71,7 @@ class InterviewSession:
     evaluator: Evaluator
     speaker: Speaker
     retriever: Retriever | None = None
+    project_retriever: ProjectRetriever | None = None
     history_count: int = 0                 # 这个用户在该岗位已经练过几场，决定起始档位
     pressure: bool = False
     weak_topics: list[str] = field(default_factory=list)   # 上次没答好的考点，优先抽
@@ -89,6 +95,10 @@ class InterviewSession:
     _used_follow_ups: set[str] = field(default_factory=set)
     _pulled_back: bool = False
     _rng: random.Random = field(default_factory=random.Random)
+    _self_intro: str = ""
+    _project_reference: list[Chunk] | None = None
+    _used_project_points: list[tuple[str, int | None, str]] = field(default_factory=list)
+    _current_project_card: dict | None = None
     lock: Lock = field(default_factory=Lock, init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -126,7 +136,7 @@ class InterviewSession:
             self.finished = True
             return self._emit("answer_reverse", reverse_question=ans.text, finished=True)
 
-        chunks = self.retriever(ans.text, self.position, 5) if self.retriever and stage != "self_intro" else []
+        chunks = self._retrieve(self.current, ans.text) if stage != "self_intro" else []
         ev = self.evaluator.evaluate(self.current, ans, chunks)
         self.turns.append(turn)
         self.evaluations.append(ev)
@@ -141,6 +151,7 @@ class InterviewSession:
             if ev.off_topic:
                 self.decisions.append({"question_id": SELF_INTRO.id, "action": "next",
                                        "reason": "拉回后仍然跑题，进入技术题"})
+            self._self_intro = "" if ev.off_topic else ans.text
             self.project_hooks = [k for k in ev.keywords if k]
             return self._advance(note=OFF_TOPIC_NOTE if ev.off_topic else "")
 
@@ -200,10 +211,15 @@ class InterviewSession:
                     self.current = Question(id="reverse_qa", position="common", type="behavior",
                                             topic="反问", difficulty=1, question="你有什么想问我的吗？")
                     return self._emit("reverse_qa", note=note)
-                q = self._pick(qtype)
+                if name == "project" and self.project_retriever is not None:
+                    q, reference = self._next_project_question()
+                    if q is None:
+                        q = self._pick(qtype)
+                else:
+                    q, reference = self._pick(qtype), None
                 if q is not None:
                     self.stage_asked += 1
-                    self._start_question(q, name)
+                    self._start_question(q, name, reference)
                     return self._emit("next_stage" if changed_stage else "ask",
                                       question_text=self.current.question, note=note)
             if self.stage_index + 1 >= len(rules.STAGES):
@@ -218,7 +234,21 @@ class InterviewSession:
         return self.bank.pick(position=self.position, qtype=qtype, difficulty=(lo, hi),
                               exclude=self._asked, prefer_topics=self.weak_topics, rng=self._rng)
 
-    def _start_question(self, q: Question, stage: str):
+    def _retrieve(self, question: Question, answer_text: str) -> list[Chunk]:
+        """用当前题目补充回答上下文；检索失败时返回空片段，保证面试继续。"""
+        if self._project_reference is not None:
+            return list(self._project_reference)
+        if self.retriever is None:
+            return []
+        query = f"{question.question}\n{answer_text}"
+        try:
+            return self.retriever(query, self.position, 5)
+        except Exception:
+            logger.exception("检索失败，本轮使用空片段继续面试：position=%s，top_k=5，query=%r",
+                             self.position, query)
+            return []
+
+    def _start_question(self, q: Question, stage: str, reference: list[Chunk] | None = None):
         self._asked.add(q.id)
         if "{project}" in q.question:
             used = sum(1 for r in self.records if r.stage == "project")
@@ -228,7 +258,61 @@ class InterviewSession:
             q = q.model_copy(update={"question": q.question.replace("{project}", project)})
         self.current = q
         self._pulled_back = False
+        self._project_reference = list(reference) if reference is not None else None
+        if stage != "project" or reference is None:
+            self._current_project_card = None
         self.records.append(QuestionRecord(question_id=q.id, stage=stage, topic=q.topic))
+
+    def _project_context(self) -> tuple[tuple[ContextTurn, ...], str]:
+        """取项目环节的最近回答和更早对话；进入项目环节前两者都为空。"""
+        start = next((index for index, turn in enumerate(self.turns)
+                      if turn["role"] == "interviewer" and turn.get("stage") == "project"), None)
+        if start is None:
+            return (), ""
+        last_student = next((index for index in range(len(self.turns) - 1, start, -1)
+                             if self.turns[index]["role"] == "student"), None)
+        if last_student is None:
+            return (), ""
+        history = tuple(
+            ContextTurn("interviewer" if turn["role"] == "interviewer" else "student", turn["text"])
+            for turn in self.turns[start:last_student]
+        )
+        return history[-6:], self.turns[last_student]["text"]
+
+    def _next_project_question(self) -> tuple[Question | None, list[Chunk] | None]:
+        """调用题卡检索；返回 None 时由调用方退回项目模板，保证面试继续。"""
+        assert self.project_retriever is not None
+        history, recent = self._project_context()
+        used = sum(1 for record in self.records if record.stage == "project")
+        hooks = self.project_hooks
+        project = hooks[used % len(hooks)] if hooks else "你做过的一个项目"
+        lo, hi = rules.TIER_RULES[self.tier]["difficulty"]
+        try:
+            result = self.project_retriever(
+                position=self.position, intro=self._self_intro, recent=recent,
+                project=project, exclude=set(self._asked), difficulty=(lo, hi),
+                history=history, used_points=tuple(self._used_project_points), rng=self._rng,
+            )
+        except Exception:
+            logger.exception("项目题卡检索失败，退回项目模板：position=%s", self.position)
+            return None, None
+        if isinstance(result, SelectedQuestion):
+            if result.question.id in self._asked:
+                logger.warning("题卡返回已问过的题目，退回项目模板：%s", result.question.id)
+                return None, None
+            self._used_project_points.append(
+                (result.question.id, result.rubric.follow_up_index, result.rubric.point_id))
+            self.decisions.append({
+                "question_id": result.question.id,
+                "action": "project_card",
+                "reason": (f"题卡命中评分范围「{result.rubric.point_id}」"
+                           f"（{result.rubric.original}），学生原话引用自{result.quote_from}"),
+            })
+            self._current_project_card = result.record()
+            return result.question, list(result.reference)
+        if isinstance(result, Question):
+            return result, None
+        return None, None
 
     def _emit(self, action: str, *, finished: bool = False, **ctx_kwargs) -> InterviewerMessage:
         ctx = SpeakContext(action=action, tier=self.tier, position=self.position, stage=self.stage,
@@ -256,4 +340,11 @@ class InterviewSession:
                            "score": r.score, "follow_ups": r.follow_ups} for r in self.records],
             "tier_trace": self.tier_trace.copy(),
             "decisions": self.decisions.copy(),
+            "project_state": {
+                "intro": self._self_intro,
+                "used_points": [list(point) for point in self._used_project_points],
+                "reference": ([chunk.model_dump() for chunk in self._project_reference]
+                              if self._project_reference is not None else None),
+                "current_card": self._current_project_card,
+            },
         }
