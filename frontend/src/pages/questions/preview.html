@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>题库浏览 · 页面样例</title>
+    <style>
+      .preview {
+        max-width: 1024px;
+        margin: 0 auto;
+        padding: var(--space-4);
+        box-sizing: border-box;
+      }
+      .preview-note {
+        margin: 0 0 var(--space-2);
+        color: var(--muted);
+        font-size: var(--font-small);
+      }
+      @media (max-width: 640px) {
+        .preview { padding: var(--space-2); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./preview.js"></script>
+  </body>
+</html>
