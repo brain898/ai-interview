@@ -1,4 +1,4 @@
-"""优先调用百炼。离线时复用本地模型，不在面试中下载权重。"""
+"""每次只使用一个指定的云端服务。云端不可用时仅在本机重试。"""
 from __future__ import annotations
 
 import base64
@@ -7,9 +7,12 @@ from functools import lru_cache
 from threading import Lock
 from time import monotonic
 
+import httpx
+
 from .. import llm
 from ..config import settings
 from ..schemas import AsrResult
+from . import bilingual
 from .audio import AudioError, as_wav, normalize
 
 log = logging.getLogger(__name__)
@@ -38,33 +41,46 @@ def _local(pcm: bytes) -> str:
     # 模型和分段迭代器都在锁内使用，避免并发首次加载多份模型。
     with _local_lock:
         model = _load_model(settings.whisper_model, settings.whisper_device)
-        segments, _ = model.transcribe(samples, language="zh", vad_filter=True, beam_size=3,
-                                       condition_on_previous_text=False)
+        # faster-whisper 1.1+ 的 multilingual 在每个窗口复用编码结果检测语言，
+        # 覆盖初始语言令牌。给出初始值可省去 language=None 触发的重复首窗编码。
+        segments, _ = model.transcribe(
+            samples, task="transcribe", language="zh", multilingual=True,
+            vad_filter=True, beam_size=2, temperature=0.0, condition_on_previous_text=False,
+        )
         return "".join(segment.text for segment in segments).strip()
 
 
 def transcribe(audio: bytes, filename: str) -> AsrResult:
     start = monotonic()
     pcm, duration = normalize(audio, filename)
-    if settings.asr_provider not in ("qwen-asr", "whisper-local"):
+    mode = settings.asr_provider
+    if mode not in ("qwen-asr", "whisper-local", "deepseek-asr", "paraformer-local"):
         raise AudioError(502, "语音服务配置有误，请改用文字输入")
 
     text = ""
-    provider = "qwen-asr"
-    if settings.asr_provider == provider and settings.asr_api_key not in ("", "sk-xxx"):
-        try:
+    provider = mode
+    try:
+        if mode == "qwen-asr" and settings.asr_api_key not in ("", "sk-xxx"):
             text = _qwen(as_wav(pcm))
-        except (llm.LLMError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
-            # 原始错误可能包含服务端回显的语音内容，只记错误类型。
-            log.warning("云端转写失败，切换本地识别（%s）", type(exc).__name__)
+        elif mode == "deepseek-asr" and settings.deepseek_asr_api_key not in ("", "sk-xxx"):
+            text = bilingual.deepseek(pcm)
+    except (llm.LLMError, httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+        log.warning("云端转写失败，切换本地识别（%s）", type(exc).__name__)
 
     if not text:
-        provider = "whisper-local"
-        try:
-            text = _local(pcm)
-        except Exception as exc:
-            log.warning("本地识别不可用（%s），请检查模型和运行环境", type(exc).__name__)
-            raise AudioError(502, "语音识别暂不可用，请重试或改用文字输入") from exc
+        # 显式指定的本地模型只调用自己。云端失败后优先使用已准备好的轻量双语模型。
+        local_only = mode in ("whisper-local", "paraformer-local")
+        choices = [mode] if local_only else (
+            ["paraformer-local", "whisper-local"] if bilingual.available() else ["whisper-local"]
+        )
+        for provider in choices:
+            try:
+                text = bilingual.paraformer(pcm) if provider == "paraformer-local" else _local(pcm)
+                break
+            except Exception as exc:
+                log.warning("%s 不可用（%s）", provider, type(exc).__name__)
+        else:
+            raise AudioError(502, "语音识别暂不可用，请重试或改用文字输入")
     if not text:
         raise AudioError(400, "没有听清，请重新录音或改用文字输入")
     return AsrResult(text=text, duration_sec=round(duration, 3), provider=provider,
