@@ -1,0 +1,72 @@
+[
+  {
+    "id": "java-tech-001",
+    "position": "java_backend",
+    "type": "tech",
+    "topic": "集合框架",
+    "difficulty": 2,
+    "core": true,
+    "question": "HashMap 的底层结构是什么？put 一个元素时发生了什么？",
+    "key_points": [
+      "桶数组 链表 红黑树",
+      "哈希扰动 桶下标",
+      "equals 同键覆盖",
+      "树化 阈值 8 容量 64",
+      "扩容 负载因子 0.75"
+    ],
+    "follow_ups": [
+      {
+        "trigger": [
+          "红黑树"
+        ],
+        "question": "使用红黑树组织冲突桶时，与 AVL 树相比有哪些取舍？"
+      },
+      {
+        "trigger": [
+          "线程安全",
+          "并发",
+          "多线程"
+        ],
+        "question": "多线程下 HashMap 会出什么问题？一般怎么解决？"
+      }
+    ],
+    "source": "仓库原题，技术资料见 knowledge_base/knowledge/java_backend/集合框架.md（OpenJDK 21 源码及 Java API）。"
+  },
+  {
+    "id": "java-project-001",
+    "position": "java_backend",
+    "type": "project",
+    "topic": "项目深挖",
+    "difficulty": 2,
+    "core": false,
+    "question": "{project}里你具体负责哪一块？用了哪些技术，为什么选它们？",
+    "key_points": [],
+    "follow_ups": [
+      {
+        "trigger": [
+          "Redis",
+          "缓存"
+        ],
+        "question": "缓存和数据库的数据怎么保证一致？"
+      }
+    ],
+    "source": "仓库原有项目模板，已核对题干和项目名替换约定。待杨礼逐题审核。"
+  },
+  {
+    "id": "common-behavior-001",
+    "position": "common",
+    "type": "behavior",
+    "topic": "团队协作",
+    "difficulty": 1,
+    "core": false,
+    "question": "讲一次你和队友意见不一致的经历，最后是怎么处理的？",
+    "key_points": [
+      "具体情境",
+      "自己的行动",
+      "结果",
+      "反思"
+    ],
+    "follow_ups": [],
+    "source": "仓库原有共用行为题，已核对题干与行为观察点。待杨礼逐题审核。"
+  }
+]
