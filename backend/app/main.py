@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from . import llm
+from .api.questions import create_questions_router
 from .asr.routes import router as asr_router
 from .config import get, settings
 from .evaluation.placeholder import KeywordEvaluator
@@ -32,6 +33,7 @@ BANK = QuestionBank.load()
 # 面试记录先放内存，重启就没了。存 SQLite 由报告模块（负责人项旭）接手时一起做。
 SESSIONS: dict[str, InterviewSession] = {}
 QTYPE_NAMES = {"tech": "技术题", "project": "项目深挖模板", "scene": "场景题", "behavior": "行为题"}
+app.include_router(create_questions_router(BANK, POSITION_NAMES, QTYPE_NAMES))
 
 
 @app.get("/api/health")
