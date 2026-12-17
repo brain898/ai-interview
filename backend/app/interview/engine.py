@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import logging
 import random
 import uuid
 from dataclasses import dataclass, field
@@ -33,6 +34,8 @@ class Speaker(Protocol):
 
 
 Retriever = Callable[[str, str, int], list[Chunk]]
+RETRIEVE_TOP_K = 4
+log = logging.getLogger(__name__)
 
 SELF_INTRO = Question(id="self_intro", position="common", type="behavior", topic="自我介绍",
                       difficulty=1, question="请做一个简单的自我介绍",
@@ -126,7 +129,9 @@ class InterviewSession:
             self.finished = True
             return self._emit("answer_reverse", reverse_question=ans.text, finished=True)
 
-        chunks = self.retriever(ans.text, self.position, 5) if self.retriever and stage != "self_intro" else []
+        chunks = self._retrieve(stage, ans.text)
+        if chunks:
+            turn["references"] = [c.chunk_id for c in chunks]
         ev = self.evaluator.evaluate(self.current, ans, chunks)
         self.turns.append(turn)
         self.evaluations.append(ev)
@@ -173,6 +178,23 @@ class InterviewSession:
     @property
     def stage(self) -> str:
         return rules.STAGES[self.stage_index][0]
+
+    def _retrieve(self, stage: str, answer_text: str) -> list[Chunk]:
+        """按「考点 + 题干 + 回答」检索岗位知识库，给评估器当参考。
+
+        自我介绍和行为题与岗位技术知识无关，不检索。检索失败只记日志，不打断面试。
+        同考点的片段排在前面，题库题目的 topic 与知识库二级标题一致。
+        """
+        if self.retriever is None or stage in ("self_intro", "behavior") or self.current is None:
+            return []
+        q = self.current
+        query = f"{q.topic} {q.question} {answer_text}"
+        try:
+            chunks = list(self.retriever(query, self.position, RETRIEVE_TOP_K))
+        except Exception as exc:  # 知识库读取失败时退回无参考评估
+            log.warning("知识库检索失败，本轮不带参考：%s", type(exc).__name__)
+            return []
+        return sorted(chunks, key=lambda c: c.topic != q.topic)
 
     def _close_question(self):
         """一道主问题结束：每满 UPGRADE_EVERY 道检查一次升档。"""
