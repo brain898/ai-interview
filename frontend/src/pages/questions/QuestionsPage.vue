@@ -1,8 +1,10 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PageHeader from '../../components/common/PageHeader.vue'
 import EmptyState from '../../components/common/EmptyState.vue'
-import { sampleSource } from './sampleSource.js'
+import ErrorBlock from '../../components/common/ErrorBlock.vue'
+import { interviewApi } from '../../api/interview'
+import { questionsApi } from '../../api/questions'
 
 const typeOptions = [
   { value: 'all', label: '全部' },
@@ -14,47 +16,113 @@ const typeOptions = [
 const typeLabels = { tech: '技术', project: '项目', scene: '场景', behavior: '行为' }
 
 const props = defineProps({
-  // UI-01 注入页面样例；UI-02 接入真实数据时替换该数据入口。
-  source: { type: Object, default: () => sampleSource },
+  // UI-01 样例预览和状态联调注入数据源；正式路由不传，使用真实接口。
+  source: { type: Object, default: null },
 })
 
-const position = ref(props.source.positions?.[0]?.id ?? '')
+const liveSource = {
+  kind: 'api',
+  label: '',
+  loadPositions: () => interviewApi.positions(),
+  loadQuestions: ({ position, type }) => questionsApi.list({ position, type }),
+}
+const source = computed(() => props.source ?? liveSource)
+
+const positions = ref([])
+const position = ref('')
 const type = ref('all')
+const questions = ref([])
 const expanded = ref([])
+const positionsLoading = ref(true)
+const positionsError = ref('')
+const questionsLoading = ref(false)
+const questionsError = ref('')
 
-const positions = computed(() => props.source.positions ?? [])
-const filtered = computed(() => {
-  const current = position.value
-  if (!current) return []
-  const currentType = type.value
-  return (props.source.questions ?? []).filter(item => {
-    const inPosition = item.position === current || item.position === 'common'
-    return inPosition && (currentType === 'all' || item.type === currentType)
-  })
-})
+let requestVersion = 0
+let alive = true
+
+const isDefaultFilters = computed(
+  () => position.value === (positions.value[0]?.id ?? '') && type.value === 'all',
+)
 
 function typeLabel(value) {
   return typeLabels[value] ?? value
 }
 
 function resetFilters() {
-  position.value = props.source.positions?.[0]?.id ?? ''
-  type.value = 'all'
+  const first = positions.value[0]?.id ?? ''
+  if (position.value === first && type.value === 'all') {
+    loadQuestions()
+    return
+  }
+  if (position.value !== first) position.value = first
+  if (type.value !== 'all') type.value = 'all'
 }
 
-watch(
-  () => props.source,
-  next => {
-    position.value = next?.positions?.[0]?.id ?? ''
-    type.value = 'all'
-    expanded.value = []
-  },
-)
+function handleEmpty() {
+  if (isDefaultFilters.value) {
+    loadQuestions()
+    return
+  }
+  resetFilters()
+}
 
-// 切换筛选后只保留仍在当前列表里的展开项，收起已不存在的详情。
-watch(filtered, list => {
-  const visible = new Set(list.map(item => item.id))
-  expanded.value = expanded.value.filter(id => visible.has(id))
+async function loadPositions() {
+  positionsLoading.value = true
+  positionsError.value = ''
+  positions.value = []
+  position.value = ''
+  questions.value = []
+  questionsError.value = ''
+  questionsLoading.value = false
+  expanded.value = []
+  try {
+    const data = await source.value.loadPositions()
+    if (!alive) return
+    if (!Array.isArray(data)) throw new Error('岗位数据格式异常')
+    positions.value = data
+    position.value = data[0]?.id ?? ''
+  } catch (error) {
+    if (!alive) return
+    positionsError.value = error.message || '岗位加载失败'
+  } finally {
+    if (alive) positionsLoading.value = false
+  }
+}
+
+async function loadQuestions() {
+  const currentPosition = position.value
+  const currentType = type.value
+  const version = ++requestVersion
+  questionsError.value = ''
+  if (!currentPosition) {
+    questions.value = []
+    questionsLoading.value = false
+    return
+  }
+  questionsLoading.value = true
+  questions.value = []
+  try {
+    const data = await source.value.loadQuestions({ position: currentPosition, type: currentType })
+    if (!alive || version !== requestVersion) return
+    if (!Array.isArray(data)) throw new Error('题目数据格式异常')
+    questions.value = data
+    // 只保留仍在新列表里的展开项，收起已不存在的详情。
+    const visible = new Set(data.map(item => item.id))
+    expanded.value = expanded.value.filter(id => visible.has(id))
+  } catch (error) {
+    if (!alive || version !== requestVersion) return
+    questionsError.value = error.message || '题目加载失败'
+  } finally {
+    if (alive && version === requestVersion) questionsLoading.value = false
+  }
+}
+
+watch([position, type], loadQuestions)
+onMounted(loadPositions)
+onBeforeUnmount(() => {
+  alive = false
+  requestVersion += 1
 })
 </script>
 
@@ -66,73 +134,84 @@ watch(filtered, list => {
       </el-tag>
     </PageHeader>
 
-    <div v-if="positions.length" class="filters">
-      <div class="filter-line">
-        <span class="filter-label">岗位</span>
-        <el-radio-group v-model="position" aria-label="岗位">
-          <el-radio-button v-for="item in positions" :key="item.id" :value="item.id">
-            {{ item.name }}
-          </el-radio-button>
-        </el-radio-group>
-      </div>
-      <div class="filter-line">
-        <span class="filter-label">题型</span>
-        <el-radio-group v-model="type" aria-label="题型">
-          <el-radio-button v-for="item in typeOptions" :key="item.value" :value="item.value">
-            {{ item.label }}
-          </el-radio-button>
-        </el-radio-group>
-        <span class="count">共 {{ filtered.length }} 题</span>
-      </div>
+    <div v-if="positionsLoading" class="page-loading" role="status" aria-label="正在加载岗位">
+      <el-skeleton :rows="4" animated />
     </div>
+    <ErrorBlock v-else-if="positionsError" :message="positionsError" @retry="loadPositions" />
+    <EmptyState v-else-if="!positions.length" description="暂无可选岗位" action="重新加载"
+                @action="loadPositions" />
 
-    <el-collapse v-if="filtered.length" v-model="expanded" class="list" aria-label="题目列表">
-      <el-collapse-item v-for="item in filtered" :key="item.id" :name="item.id"
-                        :data-question-id="item.id">
-        <template #title>
-          <div class="question">
-            <span class="stem">{{ item.question }}</span>
-            <span class="meta">
-              <el-tag size="small" :disable-transitions="true">{{ typeLabel(item.type) }}</el-tag>
-              <el-tag v-if="item.position === 'common'" size="small" type="success"
-                      :disable-transitions="true">共用</el-tag>
-              <span>{{ item.topic }}</span>
-              <span>难度 {{ item.difficulty }}</span>
-            </span>
-          </div>
-        </template>
-
-        <div class="detail">
-          <section v-if="item.key_points?.length" class="detail-section">
-            <h3>参考要点</h3>
-            <ul>
-              <li v-for="(point, index) in item.key_points" :key="index">{{ point }}</li>
-            </ul>
-          </section>
-          <p v-else class="missing">暂无参考要点</p>
-
-          <section v-if="item.follow_ups?.length" class="detail-section">
-            <h3>追问</h3>
-            <ol>
-              <li v-for="(followUp, index) in item.follow_ups" :key="index">
-                <p class="follow-up">{{ followUp.question }}</p>
-                <p v-if="followUp.trigger?.length" class="trigger">
-                  触发词：{{ followUp.trigger.join('、') }}
-                </p>
-              </li>
-            </ol>
-          </section>
-          <p v-else class="missing">暂无追问</p>
+    <template v-else>
+      <div class="filters">
+        <div class="filter-line">
+          <span class="filter-label">岗位</span>
+          <el-radio-group v-model="position" aria-label="岗位">
+            <el-radio-button v-for="item in positions" :key="item.id" :value="item.id">
+              {{ item.name }}
+            </el-radio-button>
+          </el-radio-group>
         </div>
-      </el-collapse-item>
-    </el-collapse>
+        <div class="filter-line">
+          <span class="filter-label">题型</span>
+          <el-radio-group v-model="type" aria-label="题型">
+            <el-radio-button v-for="item in typeOptions" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </el-radio-button>
+          </el-radio-group>
+          <span v-if="!questionsLoading && !questionsError" class="count">共 {{ questions.length }} 题</span>
+        </div>
+      </div>
 
-    <EmptyState
-      v-else
-      :description="positions.length ? '当前筛选下没有题目' : '暂无可选岗位'"
-      action="重置筛选"
-      @action="resetFilters"
-    />
+      <div v-if="questionsLoading" class="list-loading" role="status" aria-label="正在加载题目">
+        <el-skeleton v-for="i in 3" :key="i" animated>
+          <template #template>
+            <el-skeleton-item variant="rect" class="loading-card" />
+          </template>
+        </el-skeleton>
+      </div>
+      <ErrorBlock v-else-if="questionsError" :message="questionsError" @retry="loadQuestions" />
+      <el-collapse v-else-if="questions.length" v-model="expanded" class="list" aria-label="题目列表">
+        <el-collapse-item v-for="item in questions" :key="item.id" :name="item.id"
+                          :data-question-id="item.id">
+          <template #title>
+            <div class="question">
+              <span class="stem">{{ item.question }}</span>
+              <span class="meta">
+                <el-tag size="small" :disable-transitions="true">{{ typeLabel(item.type) }}</el-tag>
+                <el-tag v-if="item.position === 'common'" size="small" type="success"
+                        :disable-transitions="true">共用</el-tag>
+                <span>{{ item.topic }}</span>
+                <span>难度 {{ item.difficulty }}</span>
+              </span>
+            </div>
+          </template>
+
+          <div class="detail">
+            <section v-if="item.key_points?.length" class="detail-section">
+              <h3>参考要点</h3>
+              <ul>
+                <li v-for="(point, index) in item.key_points" :key="index">{{ point }}</li>
+              </ul>
+            </section>
+            <p v-else class="missing">暂无参考要点</p>
+
+            <section v-if="item.follow_ups?.length" class="detail-section">
+              <h3>追问</h3>
+              <ol>
+                <li v-for="(followUp, index) in item.follow_ups" :key="index">
+                  <p class="follow-up">{{ followUp.question }}</p>
+                  <p v-if="followUp.trigger?.length" class="trigger">
+                    触发词：{{ followUp.trigger.join('、') }}
+                  </p>
+                </li>
+              </ol>
+            </section>
+            <p v-else class="missing">暂无追问</p>
+          </div>
+        </el-collapse-item>
+      </el-collapse>
+      <EmptyState v-else description="当前筛选下没有题目" action="重置筛选" @action="handleEmpty" />
+    </template>
   </section>
 </template>
 
@@ -143,6 +222,22 @@ watch(filtered, list => {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+.page-loading {
+  padding: var(--space-3);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.list-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.loading-card {
+  height: var(--space-8);
+  border-radius: var(--radius);
 }
 .filters {
   display: flex;

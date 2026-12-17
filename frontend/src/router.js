@@ -12,7 +12,11 @@ const routes = [
   // 其他模块接入时替换 component，不往队友的页面目录写占位文件。
   { path: '/report/:sessionId', name: 'report', component: PendingPage, props: true, meta: { title: '评估报告' } },
   { path: '/history', name: 'history', component: PendingPage, meta: { title: '历史记录' } },
-  { path: '/questions', name: 'questions', component: PendingPage, meta: { title: '题库浏览' } },
+  {
+    path: '/questions', name: 'questions',
+    component: () => import('./pages/questions/QuestionsPage.vue'),
+    meta: { title: '题库浏览' },
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
