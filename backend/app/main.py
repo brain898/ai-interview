@@ -10,14 +10,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from . import llm
+from .api.questions import create_questions_router
 from .asr.routes import router as asr_router
-from .config import settings
+from .config import get, settings
 from .evaluation.evaluator import LLMEvaluator
 from .evaluation.routes import router as report_router
 from .interview import rules
 from .interview.engine import InterviewSession, QuestionRecord, SELF_INTRO
 from .interview.question_bank import QuestionBank
 from .interview.speaker import POSITION_NAMES, LLMSpeaker
+from .rag.routes import router as rag_router
 from .schemas import Answer, InterviewerMessage, Question, TurnEvaluation
 from .storage import db as store
 
@@ -26,13 +28,16 @@ logging.basicConfig(level=logging.INFO)
 app = FastAPI(title="AI 模拟面试")
 app.include_router(asr_router)
 app.include_router(report_router)
+if get("RAG_DEBUG_ENABLED") == "1":
+    app.include_router(rag_router)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_methods=["*"], allow_headers=["*"])
 
 BANK = QuestionBank.load()
-# 面试记录先放内存，重启就没了。存 SQLite 由报告模块（负责人项旭）接手时一起做。
+# 进行中的面试放内存，每轮回答后同步写 SQLite；后端重启后由 _get 从快照恢复。
 SESSIONS: dict[str, InterviewSession] = {}
 QTYPE_NAMES = {"tech": "技术题", "project": "项目深挖模板", "scene": "场景题", "behavior": "行为题"}
+app.include_router(create_questions_router(BANK, POSITION_NAMES, QTYPE_NAMES))
 
 
 @app.get("/api/health")

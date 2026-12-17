@@ -1,0 +1,377 @@
+[
+  {
+    "question_id": "java-tech-006",
+    "follow_up_index": 1,
+    "point_id": "cache_wait",
+    "original": "拿到重建锁后为什么要再查一次缓存？其他请求抢不到锁时怎么处理？",
+    "focus": "拿不到重建锁的请求怎样等待及处理超时",
+    "key_points": [
+      "其他请求限时等待结果，并交代超时处理"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "其余请求限时等待结果。"
+      ],
+      [
+        "打分要点",
+        "未获锁请求的等待上限和超时处理"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-006",
+    "follow_up_index": 1,
+    "point_id": "cache_recheck",
+    "original": "拿到重建锁后为什么要再查一次缓存？其他请求抢不到锁时怎么处理？",
+    "focus": "拿到重建锁后为什么还要查一次缓存",
+    "key_points": [
+      "锁内二次检查缓存，避免前一个请求回填后重复回源"
+    ],
+    "evidence": [
+      [
+        "常见误区",
+        "拿到重建锁后应再查一次缓存，此时前一个请求可能已经回填。"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-006",
+    "follow_up_index": null,
+    "point_id": "cache_stampede",
+    "original": "某电商的商品详情接口使用 Redis 缓存。不存在的商品 ID 被反复请求、一个热门商品的缓存刚过期、许多商品的缓存同时过期，这三种情况分别属于什么问题？你会怎么缓解？",
+    "focus": "一个热门商品缓存失效后怎样合并并发回源",
+    "key_points": [
+      "按商品 ID 合并重建请求，由一个请求查数据库并回填"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "可以按商品 ID 合并请求，由一个请求查数据库并回填缓存。"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-006",
+    "follow_up_index": null,
+    "point_id": "cache_miss",
+    "original": "某电商的商品详情接口使用 Redis 缓存。不存在的商品 ID 被反复请求、一个热门商品的缓存刚过期、许多商品的缓存同时过期，这三种情况分别属于什么问题？你会怎么缓解？",
+    "focus": "不存在的商品被反复请求时如何处理",
+    "key_points": [
+      "确认不存在后短期缓存空值标记"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "可以短暂缓存「商品不存在」的标记。"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-005",
+    "follow_up_index": 0,
+    "point_id": "lookup",
+    "original": "什么情况下会回表？怎么避免？",
+    "focus": "二级索引何时需要回表，怎样避免",
+    "key_points": [
+      "二级索引缺字段时按主键再查聚簇索引",
+      "覆盖索引提供所需字段时可免回表"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "查询需要二级索引未包含的列时，InnoDB 通常用主键再访问聚簇索引，这就是回表。覆盖索引能在索引中提供查询所需字段。"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-022",
+    "follow_up_index": 0,
+    "point_id": "covered",
+    "original": "二级索引覆盖所需字段时，还需要按主键取普通列吗？",
+    "focus": "使用覆盖索引时是否需要按主键回表",
+    "key_points": [
+      "覆盖索引包含查询字段时可免回表"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "覆盖索引能在索引中提供查询所需字段。"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-005",
+    "follow_up_index": null,
+    "point_id": "range_leaf",
+    "original": "InnoDB 的普通索引为什么用 B+ 树结构？分别说明它对点查和范围查询的帮助。",
+    "focus": "范围查询怎样借助有序叶页扫描",
+    "key_points": [
+      "先定位区间起点，再沿有序相连的叶页顺序扫描"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "叶页按索引键顺序排列并相连。范围查询可以先定位起点，然后顺序扫描叶页。"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-010",
+    "follow_up_index": 0,
+    "point_id": "proxy_self",
+    "original": "为何换成类代理通常仍解决不了同类自调用？",
+    "focus": "为什么换类代理仍无法解决 Bean 内部自调用",
+    "key_points": [
+      "this 调用直接到目标对象，绕过代理"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "外部经代理进入时才有拦截机会，目标内部的 `this.other()` 直接调用目标对象。"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-010",
+    "follow_up_index": null,
+    "point_id": "proxy_refactor",
+    "original": "同一个 Bean 中用 this 调用另一个带通知的方法，为什么通知可能不执行？",
+    "focus": "同 Bean 调用未触发通知，可以如何调整调用结构",
+    "key_points": [
+      "把被拦截的操作拆到另一个 Bean，经注入代理调用"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "可把相应操作拆到另一个 Bean 并通过注入调用。"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-027",
+    "follow_up_index": null,
+    "point_id": "outbox",
+    "original": "订单提交成功后，进程在发布消息前宕机。怎样既能补发消息，又让消费者不会重复扣库存？",
+    "focus": "怎样让订单提交与待发布事件的持久化保持一致",
+    "key_points": [
+      "订单和 outbox 在同一数据库事务落库"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "涉及数据库事务后发消息时，可以同事务落 outbox 事件"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-scene-001",
+    "follow_up_index": 0,
+    "point_id": "outbox",
+    "original": "消息丢了怎么办？",
+    "focus": "订单落库后怎样恢复未成功发布的消息",
+    "key_points": [
+      "在订单事务中保存待发记录，发布失败后可重试"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "涉及数据库事务后发消息时，可以同事务落 outbox 事件，失败或超时重试"
+      ]
+    ]
+  },
+  {
+    "question_id": "java-tech-027",
+    "follow_up_index": 0,
+    "point_id": "publish_retry",
+    "original": "发布确认丢失但消息已送到时，恢复过程如何保证正确？",
+    "focus": "发布确认丢失后如何能重试且不重复处理",
+    "key_points": [
+      "发布确认超时可以重试",
+      "消费者按业务键幂等"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "失败或超时重试，发布确认后更新记录。消费者在订单和库存事务提交后确认消息，收到重投时按业务键做幂等。"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-tech-029",
+    "follow_up_index": 0,
+    "point_id": "race_latest",
+    "original": "即使尝试取消旧请求，为什么仍值得保留结果版本检查？",
+    "focus": "即使取消旧请求，为什么仍需检查响应是否对应最新请求",
+    "key_points": [
+      "状态更新以递增请求标记为准，避免旧响应覆盖新结果"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "对于支持取消的请求，可再用 `AbortController` 取消旧请求，状态更新仍以标记为准。"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-tech-029",
+    "follow_up_index": null,
+    "point_id": "race_latest",
+    "original": "搜索页连续发出两个独立请求。后发的先返回，如何保证页面只展示最新条件的结果？",
+    "focus": "快速改变搜索条件导致响应乱序时怎样避免覆盖",
+    "key_points": [
+      "标记请求顺序，只允许最新请求提交状态"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "处理搜索结果乱序时，可以给每次请求一个递增标记，只允许最新请求提交状态。"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-scene-001",
+    "follow_up_index": 0,
+    "point_id": "height_fix",
+    "original": "虚拟列表里每一项高度不固定怎么办？",
+    "focus": "虚拟列表中视口上方行高变化后怎么防止跳动",
+    "key_points": [
+      "实测变化量并累计更新偏移，补偿滚动位置"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "视口上方的测量差量需要补偿滚动位置，避免内容跳动。"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-tech-026",
+    "follow_up_index": null,
+    "point_id": "height_fix",
+    "original": "虚拟列表中，视口上方一行图片加载后高度增加 80px。怎样让正在看的内容保持在原位置？",
+    "focus": "视口上方图片加载撑高一行，如何保持视口位置",
+    "key_points": [
+      "根据视口上方的高度差补偿滚动位置"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "视口上方的测量差量需要补偿滚动位置，避免内容跳动。"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-tech-026",
+    "follow_up_index": 0,
+    "point_id": "height_key",
+    "original": "若列表支持插入和排序，用下标记录行高可能出现什么问题？",
+    "focus": "列表可排序时为什么行高不能按下标缓存",
+    "key_points": [
+      "索引随插入排序移动，按稳定业务键记录行高"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "按稳定业务键保存测量结果。"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-tech-025",
+    "follow_up_index": null,
+    "point_id": "list_nodes",
+    "original": "滚动加载每次只拉 50 行，滑到第 30 页仍变卡。如何区分分页已经解决的问题和还要做的优化？",
+    "focus": "分页以后越滚越卡，怎样限制页面上的节点数",
+    "key_points": [
+      "分页只减少单次加载，虚拟列表保留视口内和缓冲节点"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "虚拟列表只渲染可视区域和少量缓冲行，保留容器总高度来模拟完整滚动范围。"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-scene-001",
+    "follow_up_index": null,
+    "point_id": "list_nodes",
+    "original": "一个列表页要展示一万条数据，滚动明显卡顿，你会怎么优化？",
+    "focus": "大列表滚动卡顿时怎样减少实际渲染节点",
+    "key_points": [
+      "虚拟列表只渲染可视项和缓冲项"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "虚拟列表只渲染可视区域和少量缓冲行"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-scene-007",
+    "follow_up_index": 0,
+    "point_id": "vue_destructure",
+    "original": "如果界面读取的是解构出来的基本类型属性，还要怎样调整？",
+    "focus": "读解构出来的基本类型属性时怎样保留响应",
+    "key_points": [
+      "基本类型值的解构丢失属性链路，可用 toRefs 保留连接"
+    ],
+    "evidence": [
+      [
+        "常见误区",
+        "把 `reactive` 的基本类型属性解构到普通变量后，局部变量也失去属性访问链路，可用 `toRefs` 保留连接。"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-tech-017",
+    "follow_up_index": null,
+    "point_id": "vue_destructure",
+    "original": "const { count } = reactive({ count: 0 }) 后，为什么改原对象的 count 不会更新这个局部变量？",
+    "focus": "解构出普通变量后为何不随原对象变化",
+    "key_points": [
+      "解构后的基本类型副本失去代理属性访问链路"
+    ],
+    "evidence": [
+      [
+        "常见误区",
+        "把 `reactive` 的基本类型属性解构到普通变量后，局部变量也失去属性访问链路"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-tech-024",
+    "follow_up_index": null,
+    "point_id": "cors_credentials",
+    "original": "页面用 Fetch 访问另一个站点的登录态 API。前端已设 credentials: include，为什么仍可能读不到响应或发不出 Cookie？",
+    "focus": "前端设置 include 后，若需读取跨源带 Cookie 的响应，服务端怎么配",
+    "key_points": [
+      "响应给出明确的允许源，开启允许凭证响应头"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "服务器要返回明确的允许源和 `Access-Control-Allow-Credentials: true`。"
+      ]
+    ]
+  },
+  {
+    "question_id": "fe-tech-006",
+    "follow_up_index": 0,
+    "point_id": "cors_credentials",
+    "original": "跨域请求要带上 Cookie，前后端各要怎么配？",
+    "focus": "跨源发 Cookie 时前端和服务端的必要配置",
+    "key_points": [
+      "前端启用 credentials include",
+      "服务端给出明确允许源和允许凭证响应头"
+    ],
+    "evidence": [
+      [
+        "核心讲解",
+        "跨源发 Cookie 时，前端 Fetch 可设 `credentials: \"include\"`。服务器要返回明确的允许源和 `Access-Control-Allow-Credentials: true`。"
+      ]
+    ]
+  }
+]

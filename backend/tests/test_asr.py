@@ -20,6 +20,7 @@ from app.main import app
 
 # autouse 夹具会替换 _complete，这里先留一份真实函数，用来检查请求头。
 _real_complete = llm._complete
+_real_local = service._local
 SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "接口样例"
 client = TestClient(app)
 
@@ -38,7 +39,10 @@ def upload(content, name="answer.wav"):
 
 
 @pytest.fixture(autouse=True)
-def offline(monkeypatch):
+def offline(monkeypatch, tmp_path):
+    # 与本机下载过的模型和环境变量隔离。
+    monkeypatch.setattr(settings, "paraformer_dir", tmp_path)
+    monkeypatch.setattr(settings, "deepseek_asr_api_key", "")
     monkeypatch.setattr(settings, "asr_provider", "qwen-asr")
     monkeypatch.setattr(settings, "asr_api_key", "test-only")
     monkeypatch.setattr(llm, "_complete", Mock(return_value=" 识别结果 "))
@@ -172,3 +176,126 @@ def test_asr_sends_its_own_key(monkeypatch):
     monkeypatch.setattr(llm, "_complete", _real_complete)
     assert llm.chat([], asr=True) == "ok"
     assert sent == {"url": "https://asr.example/v1/chat/completions", "auth": "Bearer asr-key"}
+
+
+def test_bilingual_local_preserves_language(monkeypatch):
+    from app.asr import bilingual
+
+    monkeypatch.setattr(settings, "asr_provider", "paraformer-local")
+    mixed = "我用 Java 设计 API 接口。I also use Python."
+    recognize = Mock(return_value=mixed)
+    monkeypatch.setattr(bilingual, "paraformer", recognize)
+    res = upload(wav())
+    assert res.status_code == 200 and res.json()["text"] == mixed
+    assert res.json()["provider"] == "paraformer-local"
+    recognize.assert_called_once()
+    service._local.assert_not_called()
+    llm._complete.assert_not_called()
+
+
+def test_cached_bilingual_fallback(monkeypatch):
+    from app.asr import bilingual
+
+    monkeypatch.setattr(bilingual, "available", lambda: True)
+    recognize = Mock(return_value="hello 你好")
+    monkeypatch.setattr(bilingual, "paraformer", recognize)
+    # 原云端配置成功时不重复识别。
+    assert upload(wav()).json()["provider"] == "qwen-asr"
+    recognize.assert_not_called()
+    llm._complete.side_effect = llm.LLMError("timeout")
+    assert upload(wav()).json()["text"] == "hello 你好"
+    recognize.assert_called_once()
+    service._local.assert_not_called()
+    recognize.side_effect = RuntimeError("model not available")
+    assert upload(wav()).json()["provider"] == "whisper-local"
+    service._local.assert_called_once()
+
+
+def test_empty_bilingual_result_tries_whisper(monkeypatch):
+    from app.asr import bilingual
+
+    monkeypatch.setattr(bilingual, "available", lambda: True)
+    monkeypatch.setattr(bilingual, "paraformer", Mock(return_value=""))
+    llm._complete.side_effect = llm.LLMError("timeout")
+    res = upload(wav())
+    assert res.status_code == 200 and res.json()["provider"] == "whisper-local"
+    service._local.return_value = ""
+    assert upload(wav()).status_code == 400
+
+
+def test_deepseek_only_uses_its_own_key(monkeypatch):
+    from app.asr import bilingual
+
+    monkeypatch.setattr(settings, "asr_provider", "deepseek-asr")
+    deep = Mock(return_value="English 和中文")
+    monkeypatch.setattr(bilingual, "deepseek", deep)
+    assert upload(wav()).json()["provider"] == "whisper-local"
+    deep.assert_not_called()
+    monkeypatch.setattr(settings, "deepseek_asr_api_key", "dedicated-test-key")
+    data = upload(wav()).json()
+    assert data["provider"] == "deepseek-asr" and data["text"] == "English 和中文"
+    deep.assert_called_once()
+    llm._complete.assert_not_called()
+
+
+def test_deepseek_long_request(monkeypatch):
+    from app.asr import bilingual
+
+    monkeypatch.setattr(settings, "asr_provider", "deepseek-asr")
+    monkeypatch.setattr(settings, "deepseek_asr_api_key", "dedicated-test-key")
+    received = []
+
+    class Client:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+
+        def post(self, url, headers, files):
+            assert url == "https://api.deepseek.com/v1/tools/asr"
+            assert headers["Authorization"] == "Bearer dedicated-test-key"
+            fname, data, mime = files["file"]
+            assert fname.endswith(".wav") and mime == "audio/wav" and len(data) < 8 * 1024**2
+            with wave.open(BytesIO(data), "rb") as audio:
+                assert audio.getnframes() <= 120 * 16000
+                received.append(audio.readframes(audio.getnframes()))
+            return httpx.Response(200, request=httpx.Request("POST", url),
+                                  json={"text": "中英" if len(received) == 1 else "mixed"})
+
+    monkeypatch.setattr(bilingual.httpx, "Client", Client)
+    pcm = b"\x01\x12" * (180 * 16000)
+    assert bilingual.deepseek(pcm) == "中英 mixed"
+    assert len(received) == 2 and b"".join(received) == pcm
+
+
+@pytest.mark.parametrize("failure", [httpx.ReadTimeout("timeout"), ValueError("JSON"), KeyError("text")])
+def test_deepseek_failure_is_local_only(monkeypatch, failure):
+    from app.asr import bilingual
+
+    monkeypatch.setattr(settings, "asr_provider", "deepseek-asr")
+    monkeypatch.setattr(settings, "deepseek_asr_api_key", "dedicated-test-key")
+    monkeypatch.setattr(bilingual, "deepseek", Mock(side_effect=failure))
+    assert upload(wav()).json()["provider"] == "whisper-local"
+    llm._complete.assert_not_called()
+    service._local.assert_called_once()
+
+
+def test_whisper_auto_detects_per_window(monkeypatch):
+    from types import SimpleNamespace
+
+    model = Mock()
+    model.transcribe.return_value = ([SimpleNamespace(text="Hello"), SimpleNamespace(text=" 你好")], None)
+    monkeypatch.setattr(service, "_load_model", lambda *a: model)
+    assert _real_local(b"\x11\x11" * 16000) == "Hello 你好"
+    kwargs = model.transcribe.call_args.kwargs
+    assert kwargs["task"] == "transcribe" and kwargs["multilingual"] is True
+
+
+@pytest.mark.parametrize("seconds", [1, 24, 25, 119, 120, 179, 180])
+def test_chunks_are_contiguous(seconds):
+    from app.asr.bilingual import chunks
+
+    pcm = bytes(range(250)) * (seconds * 128)
+    for limit in [24, 119]:
+        parts = list(chunks(pcm, limit))
+        assert all(0 < len(part) <= limit * 32000 for part in parts)
+        assert b"".join(parts) == pcm

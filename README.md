@@ -2,7 +2,7 @@
 
 2026 软服实验室新生实训作品。学生选岗位，用语音或文字和 AI 面试官面一场，面试官会根据回答追问，结束后生成多维度评估报告。
 
-> 2026-12-14 更新。已支持文字回答和录音转写，正式评估、报告页、知识库检索还在开发。
+> 2026-12-17 更新。已支持文字和语音面试（含中英文混合转写）、题库浏览页与题型筛选；题库查询接口、RAG 检索和项目追问试点已有本地实现。正式评估器、报告页、历史记录、检索接入面试和整场联调仍在开发。
 
 ## 提交材料位置
 
@@ -19,8 +19,8 @@
 | 前端 | Vue 3 + Vite + Element Plus |
 | 后端 | Python 3.10+、FastAPI |
 | 大模型 | DeepSeek（阿里云百炼，OpenAI 兼容接口） |
-| 语音识别 | 阿里云百炼 qwen3-asr-flash；断网时用本地 faster-whisper |
-| 知识库检索 | BM25 + 向量混合检索（开发中） |
+| 语音识别 | 默认阿里云百炼 qwen3-asr-flash，可选 DeepSeek ASR；离线时用本地 Paraformer 或 faster-whisper |
+| 知识库检索 | 本地词项检索；项目追问试点含 BM25、向量检索与 RRF（效果验收中） |
 | 存储 | SQLite（开发中） |
 
 ## 目录结构
@@ -29,12 +29,14 @@
 backend/
   app/
     main.py            接口入口
+    api/               题库浏览接口
     interview/         面试引擎：环节、追问、难度档位
     evaluation/        回答评估与报告
     rag/               知识库检索
     asr/               语音识别
+    schemas.py         模块间数据模型
   tests/               单元测试
-frontend/              网页
+frontend/              网页（/questions 为题库浏览页）
 knowledge_base/
   positions.json       岗位清单
   question_bank/       题库（JSON）
@@ -70,9 +72,15 @@ scripts/               联调脚本、语音识别实测
    npm run dev
    ```
 
-   打开 <http://localhost:5173>。
+   打开 <http://localhost:5173>；题库浏览页为 <http://localhost:5173/questions>。
 
 4. 跑测试：`cd backend && python -m pytest -q`。
+
+## 题库浏览与检索
+
+**题库浏览。** `/questions` 从 `/api/positions` 读取岗位，按岗位和题型调用 `GET /api/questions`；列表支持展开参考要点和追问，并处理加载、空结果、失败和重试。题目数据直接来自 `knowledge_base/question_bank/`，不会打包进前端。接口的 `position`、`type` 参数、排序和错误格式见[接口约定](docs/接口约定.md#二后端接口)，样例见[questions.json](docs/接口样例/questions.json)。
+
+**RAG 检索。** 检索调试路由默认关闭；启动后端前设置 `RAG_DEBUG_ENABLED=1` 后，可调用 `POST /api/rag/search` 查询知识库片段，请求格式见[接口约定](docs/接口约定.md#二后端接口)。面试引擎尚未正式接入检索和降级，RAG 效果验收和项目追问试点的正式接入仍在推进。
 
 ## 语音输入
 
@@ -86,6 +94,25 @@ python -c "from faster_whisper import WhisperModel; WhisperModel('small', device
 ```
 
 识别接口接收 WebM、WAV、MP3，单次最长 3 分钟，最大 10 MB。识别时不会临时下载权重。缺少云端密钥和本地模型时仍可文字面试。详见[语音输入测试记录](docs/测试记录/2026-12-14-语音输入与表达统计.md)。
+
+### 中英文和混合回答
+
+原来的录音按钮、`POST /api/asr` 请求和响应字段保持不变。说完再转写，保留原语种，英文缩写和大小写可在发送前校对。每次只选一个云端服务，失败后仅在本机重试。
+
+**本地双语模式**适合演示。在项目根目录执行以下命令，首次准备约 82 MB 的模型，不需要 API 密钥。下载脚本固定模型版本，校验 SHA256。已有的完整缓存可离线复用。
+
+```bash
+python -m pip install -r backend/requirements.txt
+python scripts/prepare_bilingual_asr.py
+```
+
+在根目录 `.env` 设置 `ASR_PROVIDER=paraformer-local` 后重启后端。模型默认保存在用户目录下的 `.cache/ai-interview/paraformer-zh-en`。也可在准备模型前设置 `PARAFORMER_DIR`，相对路径从项目根目录计算。模型来源为 [sherpa-onnx Paraformer 量化模型](https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-small-2024-03-09)。
+
+**兼容旧配置**。未设置 `ASR_PROVIDER` 时仍默认走百炼 `qwen-asr`。云端不可用时先尝试已准备好的本机 Paraformer，再尝试已缓存的 Whisper。显式选择本地模式时不向云端传音频。Whisper 使用多语言模型，按窗口检测语言，避免使用仅支持英语的 `.en` 权重。
+
+**可选 DeepSeek**。在后端的 `.env` 设置 `ASR_PROVIDER=deepseek-asr` 和独立的 `DEEPSEEK_ASR_API_KEY`，重启生效。只向 [DeepSeek ASR](https://api-docs.deepseek.com/zh-cn/guides/asr/) 发送音频，不会复用百炼密钥。服务单次上限为 120 秒，本项目对超过 119 秒的录音在低音量处切段，分段失败时在本机重试整段。请勿提交密钥。
+
+详见[双语转录测试记录](docs/测试记录/2026-12-17-中英双语转录.md)。
 
 ## 团队
 
