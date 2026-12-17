@@ -420,6 +420,13 @@ h2 {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
+/* Element 的折叠标题固定 48px 高，题目在窄屏换行后会叠到下一题上，改为随内容撑高。 */
+.questions :deep(.el-collapse-item__header) {
+  height: auto;
+  min-height: 48px;
+  padding: var(--space-1) 0;
+  line-height: 1.5;
+}
 .questions :deep(.el-collapse-item__content) {
   padding-top: var(--space-1);
 }
