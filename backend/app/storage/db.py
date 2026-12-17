@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -20,7 +22,7 @@ def _now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-def _connect() -> sqlite3.Connection:
+def _open() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DB_PATH), timeout=10)
     conn.row_factory = sqlite3.Row
@@ -51,6 +53,17 @@ def _connect() -> sqlite3.Connection:
         """
     )
     return conn
+
+
+@contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
+    # sqlite3 自带的 with 只提交事务、不关连接，这里提交后显式关闭，避免连接和文件句柄堆积。
+    conn = _open()
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def save_session(session_id: str, record: Any, user_id: str | None = None) -> None:
