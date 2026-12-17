@@ -96,10 +96,19 @@ class KeywordEvaluator:
 
         if question.id == "self_intro":
             projects = extract_projects(text)
+            if intro_off_topic(text):
+                comment = ("自我介绍没有提到学校、专业、项目或求职方向，面试官很难抓重点。建议按"
+                           "“学校专业—项目经历—本人职责—求职方向”重新组织，并补充一个具体结果。")
+            elif projects:
+                comment = (f"自我介绍提到了{'、'.join(projects[:2])}，但经历还不够具体。建议补充你在项目中"
+                           "负责的部分、使用的技术和可量化结果，让面试官能判断你的实际贡献。")
+            else:
+                comment = ("自我介绍交代了基本背景，但项目或经历不够具体。建议补充项目名称、本人负责的"
+                           "部分、遇到的难点和最终结果，避免只罗列课程和奖项。")
             return TurnEvaluation(question_id="self_intro", turn_index=self._turn,
                                   scores={d: 3 for d in ("correctness", "depth", "logic", "job_fit", "fluency")},
                                   overall=3, keywords=projects, off_topic=intro_off_topic(text),
-                                  comment="占位评估：自我介绍只提取项目名和判断跑题")
+                                  comment="占位评估：" + comment)
 
         hit, missed = [], []
         for p in question.key_points:
@@ -123,8 +132,23 @@ class KeywordEvaluator:
             "fluency": 3.0,
         }
         overall = round(sum(scores[d] for d in ("correctness", "depth", "logic", "job_fit")) / 4, 2)
+        if gave_up:
+            comment = ("这道题基本没有作答。建议先复述题目，按“结论—要点—例子”分点回答；即使不确定，"
+                       "也先把掌握的部分讲出来，再说明哪里不熟。")
+        elif off_topic:
+            comment = ("回答没有落在题目的核心上。先直接回应问题本身，再补充相关经历；如果要举例，"
+                       "说清例子和题目考点的关系，避免答非所问。")
+        elif not question.key_points:
+            comment = "回答已给出基本思路。建议补充一个具体例子、取舍依据和结果，让回答更有说服力。"
+        elif missed:
+            covered = "、".join(hit[:3]) if hit else "没有覆盖参考要点"
+            comment = (f"能提到{covered}，但漏掉了{'、'.join(missed[:3])}。建议先给结论，再逐点展开，"
+                       "并说明每个要点的作用或使用场景，避免只停留在名词。")
+        else:
+            comment = (f"要点覆盖较完整（{len(hit)}/{len(question.key_points)}）。建议再补一个项目中的具体例子，"
+                       "说明你在实际场景中如何使用这些知识，以及遇到过什么取舍。")
         return TurnEvaluation(
             question_id=question.id, turn_index=self._turn, scores=scores, overall=overall,
             hit_points=hit, missed_points=missed, keywords=keywords, gave_up=gave_up, off_topic=off_topic,
-            comment=f"占位评估：命中 {len(hit)}/{len(question.key_points)} 个要点",
+            comment="占位评估：" + comment,
         )
