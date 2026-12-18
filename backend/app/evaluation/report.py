@@ -141,6 +141,23 @@ def _total_score(dimensions: dict[str, float], weights: dict[str, float]) -> int
     return max(0, min(100, round(score)))
 
 
+def _reference_label(chunk_id: str) -> str:
+    """chunk_id 形如 java_backend/Redis.md#Redis#常见误区，报告里显示「Redis · 常见误区」。"""
+    parts = chunk_id.split("#")
+    return f"{parts[1]} · {parts[2]}" if len(parts) >= 3 else chunk_id
+
+
+def _references(record: SessionRecord) -> dict[str, list[str]]:
+    result: dict[str, list[str]] = {}
+    for turn in _student_turns(record):
+        labels = result.setdefault(turn.question_id or "", [])
+        for chunk_id in turn.references:
+            label = _reference_label(chunk_id)
+            if label not in labels:
+                labels.append(label)
+    return result
+
+
 def _per_question(record: SessionRecord, texts: dict[str, str],
                   meta: dict[str, dict], pairs: list[tuple[TurnEvaluation, Any]]) -> list[dict]:
     comments: dict[str, list[str]] = {}
@@ -148,6 +165,7 @@ def _per_question(record: SessionRecord, texts: dict[str, str],
         text = _clean_comment(ev.comment)
         if text and text not in comments.setdefault(ev.question_id, []):
             comments[ev.question_id].append(text)
+    references = _references(record)
     result = []
     for q in record.questions:
         topic = q.topic or meta.get(q.question_id, {}).get("topic", "")
@@ -157,6 +175,7 @@ def _per_question(record: SessionRecord, texts: dict[str, str],
             "topic": topic,
             "score": round(q.score, 2),
             "comment": "\n".join(comments.get(q.question_id, []))[:1200],
+            "references": references.get(q.question_id, [])[:3],
         })
     return result
 

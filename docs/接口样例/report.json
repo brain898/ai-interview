@@ -56,7 +56,8 @@
       "question": "说一下 JVM 运行时数据区分为哪几块，各自存什么。",
       "topic": "JVM",
       "score": 2.67,
-      "comment": "主要结构说到了，原理和细节没展开。"
+      "comment": "主要结构说到了，原理和细节没展开。",
+      "references": ["JVM · 核心讲解", "JVM · 常见误区"]
     },
     {
       "question_id": "java-tech-002",

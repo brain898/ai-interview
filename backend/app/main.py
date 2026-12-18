@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from . import llm
+from . import llm, rag
 from .api.questions import create_questions_router
 from .asr.routes import router as asr_router
 from .config import get, settings
@@ -95,7 +95,7 @@ def start_interview(req: StartRequest):
     history_count = store.count_sessions(user_id, req.position)
     weak_topics = store.weak_topics(user_id, req.position)
     s = InterviewSession(position=req.position, bank=BANK, evaluator=LLMEvaluator(BANK.questions),
-                         speaker=LLMSpeaker(), pressure=req.pressure,
+                         speaker=LLMSpeaker(), retriever=rag.search, pressure=req.pressure,
                          history_count=history_count, weak_topics=weak_topics)
     opening = s.start()
     SESSIONS[s.session_id] = s
@@ -142,7 +142,7 @@ def _resume_session(data: dict) -> InterviewSession:
     user_id = store.get_session_user(session_id) or "anonymous"
     s = InterviewSession(
         position=position, bank=BANK, evaluator=LLMEvaluator(BANK.questions),
-        speaker=LLMSpeaker(), pressure=False,
+        speaker=LLMSpeaker(), retriever=rag.search, pressure=False,
         history_count=store.count_sessions(user_id, position),
         weak_topics=store.weak_topics(user_id, position),
     )
