@@ -20,7 +20,7 @@
 | 后端 | Python 3.10+、FastAPI |
 | 大模型 | DeepSeek（阿里云百炼，OpenAI 兼容接口） |
 | 语音识别 | 默认阿里云百炼 qwen3-asr-flash，可选 DeepSeek ASR；离线时用本地 Paraformer 或 faster-whisper |
-| 知识库检索 | 本地词项检索，已接入面试评估；项目追问试点含 BM25、向量检索与 RRF（效果验收中） |
+| 知识库检索 | 本地词项检索，已接入面试评估；项目追问试点含 BM25、向量检索与 RRF |
 | 存储 | SQLite（面试快照、评估报告、历史记录） |
 
 ## 目录结构
