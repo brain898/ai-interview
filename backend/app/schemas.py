@@ -121,6 +121,7 @@ class Turn(BaseModel):
     duration_sec: float | None = None
     asr: AsrInfo | None = None
     expression_stats: ExpressionStats | None = None
+    references: list[str] = []  # 学生回答这轮检索到的知识库片段 chunk_id
 
 
 class QuestionSummary(BaseModel):
@@ -176,6 +177,7 @@ class PerQuestion(BaseModel):
     topic: str
     score: float
     comment: str
+    references: list[str] = []  # 评估时参考的知识库小节，如「Redis · 常见误区」
 
 
 class Report(BaseModel):

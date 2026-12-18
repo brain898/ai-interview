@@ -1,0 +1,1561 @@
+{
+  "generated_at": "2026-12-17T13:53:00+08:00",
+  "data_version": "2026-12-17 工作区题库与知识库；按 DATA-02.2 方法对 25 个交接文件复算为 5c9a92fb2976，收尾复核替代无法复现的 d613c3ed151a/b9c27b90801a",
+  "top_k": 5,
+  "hit_definition": "前 5 条结果中存在一条 position 与查询岗位一致且 topic 等于 expected_topic 的片段，记为命中。",
+  "min_hit_rate": 0.8,
+  "summary": {
+    "java_backend": {
+      "hits": 15,
+      "total": 15
+    },
+    "web_frontend": {
+      "hits": 15,
+      "total": 15
+    },
+    "overall": {
+      "hits": 30,
+      "total": 30
+    }
+  },
+  "queries": [
+    {
+      "id": "J01",
+      "position": "java_backend",
+      "category": "term",
+      "query": "== 和 equals 比较引用时有什么区别",
+      "expected_topic": "Java 基础",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#核心讲解",
+          "topic": "Java 基础",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.5455
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#优秀回答范例",
+          "topic": "Java 基础",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.4444
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/JVM.md#JVM#核心讲解",
+          "topic": "JVM",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.375
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#打分要点",
+          "topic": "Java 基础",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.3333
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/集合框架.md#集合框架#核心讲解",
+          "topic": "集合框架",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/集合框架.md",
+          "score": 0.2857
+        }
+      ]
+    },
+    {
+      "id": "J02",
+      "position": "java_backend",
+      "category": "paraphrase",
+      "query": "为什么 new String 和字面量的 equals 相等但 == 不相等",
+      "expected_topic": "Java 基础",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#核心讲解",
+          "topic": "Java 基础",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.6
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#打分要点",
+          "topic": "Java 基础",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.3684
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#优秀回答范例",
+          "topic": "Java 基础",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.25
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#常见误区",
+          "topic": "Java 基础",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.1429
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/SpringIoC.md#Spring IoC#核心讲解",
+          "topic": "Spring IoC",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/SpringIoC.md",
+          "score": 0.0769
+        }
+      ]
+    },
+    {
+      "id": "J03",
+      "position": "java_backend",
+      "category": "term",
+      "query": "HashMap 的桶定位和扩容是怎么做的",
+      "expected_topic": "集合框架",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/集合框架.md#集合框架#核心讲解",
+          "topic": "集合框架",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/集合框架.md",
+          "score": 0.3684
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/集合框架.md#集合框架#打分要点",
+          "topic": "集合框架",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/集合框架.md",
+          "score": 0.25
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#核心讲解",
+          "topic": "Java 基础",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.1429
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#优秀回答范例",
+          "topic": "Java 基础",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.1429
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/集合框架.md#集合框架#优秀回答范例",
+          "topic": "集合框架",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/集合框架.md",
+          "score": 0.1429
+        }
+      ]
+    },
+    {
+      "id": "J04",
+      "position": "java_backend",
+      "category": "term",
+      "query": "synchronized 和 ReentrantLock 有什么区别",
+      "expected_topic": "并发",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/并发.md#并发#核心讲解",
+          "topic": "并发",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/并发.md",
+          "score": 0.4
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/并发.md#并发#优秀回答范例",
+          "topic": "并发",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/并发.md",
+          "score": 0.25
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/SpringAOP.md#Spring AOP#核心讲解",
+          "topic": "Spring AOP",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/SpringAOP.md",
+          "score": 0.1429
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/SpringAOP.md#Spring AOP#打分要点",
+          "topic": "Spring AOP",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/SpringAOP.md",
+          "score": 0.1429
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/系统设计.md#系统设计#打分要点",
+          "topic": "系统设计",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/系统设计.md",
+          "score": 0.1429
+        }
+      ]
+    },
+    {
+      "id": "J05",
+      "position": "java_backend",
+      "category": "follow_up",
+      "query": "公平锁下 tryLock 还能抢到锁吗",
+      "expected_topic": "并发",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/并发.md#并发#核心讲解",
+          "topic": "并发",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/并发.md",
+          "score": 0.4
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/并发.md#并发#打分要点",
+          "topic": "并发",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/并发.md",
+          "score": 0.3077
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/并发.md#并发#优秀回答范例",
+          "topic": "并发",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/并发.md",
+          "score": 0.25
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/并发.md#并发#常见误区",
+          "topic": "并发",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/并发.md",
+          "score": 0.1
+        }
+      ]
+    },
+    {
+      "id": "J06",
+      "position": "java_backend",
+      "category": "term",
+      "query": "JVM 运行时数据区哪些线程共享哪些线程私有",
+      "expected_topic": "JVM",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/JVM.md#JVM#核心讲解",
+          "topic": "JVM",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.5946
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/JVM.md#JVM#优秀回答范例",
+          "topic": "JVM",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.4231
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/JVM.md#JVM#打分要点",
+          "topic": "JVM",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.3478
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/Redis.md#Redis#核心讲解",
+          "topic": "Redis",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.2857
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/SpringIoC.md#Spring IoC#常见误区",
+          "topic": "Spring IoC",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/SpringIoC.md",
+          "score": 0.2857
+        }
+      ]
+    },
+    {
+      "id": "J07",
+      "position": "java_backend",
+      "category": "paraphrase",
+      "query": "循环引用的对象会被垃圾回收吗",
+      "expected_topic": "JVM",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/JVM.md#JVM#核心讲解",
+          "topic": "JVM",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.5
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/JVM.md#JVM#常见误区",
+          "topic": "JVM",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.4348
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#核心讲解",
+          "topic": "Java 基础",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.35
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/JVM.md#JVM#优秀回答范例",
+          "topic": "JVM",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.2778
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/Java基础.md#Java 基础#优秀回答范例",
+          "topic": "Java 基础",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/Java基础.md",
+          "score": 0.2778
+        }
+      ]
+    },
+    {
+      "id": "J08",
+      "position": "java_backend",
+      "category": "term",
+      "query": "InnoDB 的 B+ 树索引为什么适合范围查询",
+      "expected_topic": "MySQL",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/MySQL.md#MySQL#核心讲解",
+          "topic": "MySQL",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/MySQL.md",
+          "score": 0.6829
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/MySQL.md#MySQL#优秀回答范例",
+          "topic": "MySQL",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/MySQL.md",
+          "score": 0.4583
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/MySQL.md#MySQL#打分要点",
+          "topic": "MySQL",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/MySQL.md",
+          "score": 0.381
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/MySQL.md#MySQL#常见误区",
+          "topic": "MySQL",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/MySQL.md",
+          "score": 0.2353
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/事务与MVCC.md#事务与 MVCC#核心讲解",
+          "topic": "事务与 MVCC",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/事务与MVCC.md",
+          "score": 0.1875
+        }
+      ]
+    },
+    {
+      "id": "J09",
+      "position": "java_backend",
+      "category": "follow_up",
+      "query": "二级索引查询没有的列时为什么要回表",
+      "expected_topic": "MySQL",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/MySQL.md#MySQL#核心讲解",
+          "topic": "MySQL",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/MySQL.md",
+          "score": 0.6364
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/MySQL.md#MySQL#打分要点",
+          "topic": "MySQL",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/MySQL.md",
+          "score": 0.4074
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/MySQL.md#MySQL#优秀回答范例",
+          "topic": "MySQL",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/MySQL.md",
+          "score": 0.36
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/MySQL.md#MySQL#常见误区",
+          "topic": "MySQL",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/MySQL.md",
+          "score": 0.2727
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/JVM.md#JVM#核心讲解",
+          "topic": "JVM",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.1111
+        }
+      ]
+    },
+    {
+      "id": "J10",
+      "position": "java_backend",
+      "category": "term",
+      "query": "缓存穿透、击穿和雪崩分别是什么",
+      "expected_topic": "Redis",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/Redis.md#Redis#核心讲解",
+          "topic": "Redis",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.5385
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/Redis.md#Redis#打分要点",
+          "topic": "Redis",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.4
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/Redis.md#Redis#优秀回答范例",
+          "topic": "Redis",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.3333
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/Redis.md#Redis#常见误区",
+          "topic": "Redis",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.2
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/JVM.md#JVM#打分要点",
+          "topic": "JVM",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.0769
+        }
+      ]
+    },
+    {
+      "id": "J11",
+      "position": "java_backend",
+      "category": "follow_up",
+      "query": "布隆过滤器假阳性是怎么回事",
+      "expected_topic": "Redis",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/Redis.md#Redis#核心讲解",
+          "topic": "Redis",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.5
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/Redis.md#Redis#打分要点",
+          "topic": "Redis",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.3684
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/Redis.md#Redis#优秀回答范例",
+          "topic": "Redis",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.3333
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/Redis.md#Redis#常见误区",
+          "topic": "Redis",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.25
+        }
+      ]
+    },
+    {
+      "id": "J12",
+      "position": "java_backend",
+      "category": "paraphrase",
+      "query": "RR 隔离级别下两次普通读为什么可能看到不同结果",
+      "expected_topic": "事务与 MVCC",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/事务与MVCC.md#事务与 MVCC#优秀回答范例",
+          "topic": "事务与 MVCC",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/事务与MVCC.md",
+          "score": 0.3438
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/事务与MVCC.md#事务与 MVCC#核心讲解",
+          "topic": "事务与 MVCC",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/事务与MVCC.md",
+          "score": 0.3
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/Redis.md#Redis#核心讲解",
+          "topic": "Redis",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.16
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/事务与MVCC.md#事务与 MVCC#打分要点",
+          "topic": "事务与 MVCC",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/事务与MVCC.md",
+          "score": 0.16
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/Redis.md#Redis#常见误区",
+          "topic": "Redis",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.125
+        }
+      ]
+    },
+    {
+      "id": "J13",
+      "position": "java_backend",
+      "category": "scenario",
+      "query": "秒杀下单怎么防止库存超卖并且不重复扣减",
+      "expected_topic": "系统设计",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/系统设计.md#系统设计#核心讲解",
+          "topic": "系统设计",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/系统设计.md",
+          "score": 0.28
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/系统设计.md#系统设计#常见误区",
+          "topic": "系统设计",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/系统设计.md",
+          "score": 0.1818
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/系统设计.md#系统设计#优秀回答范例",
+          "topic": "系统设计",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/系统设计.md",
+          "score": 0.1429
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/事务与MVCC.md#事务与 MVCC#优秀回答范例",
+          "topic": "事务与 MVCC",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/事务与MVCC.md",
+          "score": 0.1
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/系统设计.md#系统设计#打分要点",
+          "topic": "系统设计",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/系统设计.md",
+          "score": 0.1
+        }
+      ]
+    },
+    {
+      "id": "J14",
+      "position": "java_backend",
+      "category": "term",
+      "query": "Spring 构造器注入循环依赖怎么解决",
+      "expected_topic": "Spring IoC",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/SpringIoC.md#Spring IoC#核心讲解",
+          "topic": "Spring IoC",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/SpringIoC.md",
+          "score": 0.5517
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/SpringIoC.md#Spring IoC#打分要点",
+          "topic": "Spring IoC",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/SpringIoC.md",
+          "score": 0.4583
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/SpringAOP.md#Spring AOP#核心讲解",
+          "topic": "Spring AOP",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/SpringAOP.md",
+          "score": 0.3158
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/SpringIoC.md#Spring IoC#优秀回答范例",
+          "topic": "Spring IoC",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/SpringIoC.md",
+          "score": 0.2353
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/SpringIoC.md#Spring IoC#常见误区",
+          "topic": "Spring IoC",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/java_backend/SpringIoC.md",
+          "score": 0.1875
+        }
+      ]
+    },
+    {
+      "id": "J15",
+      "position": "java_backend",
+      "category": "follow_up",
+      "query": "同一个类里的 this 调用为什么 AOP 不生效",
+      "expected_topic": "Spring AOP",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "java_backend/SpringAOP.md#Spring AOP#核心讲解",
+          "topic": "Spring AOP",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/SpringAOP.md",
+          "score": 0.381
+        },
+        {
+          "rank": 2,
+          "chunk_id": "java_backend/SpringAOP.md#Spring AOP#优秀回答范例",
+          "topic": "Spring AOP",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/SpringAOP.md",
+          "score": 0.2778
+        },
+        {
+          "rank": 3,
+          "chunk_id": "java_backend/Redis.md#Redis#核心讲解",
+          "topic": "Redis",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/java_backend/Redis.md",
+          "score": 0.2353
+        },
+        {
+          "rank": 4,
+          "chunk_id": "java_backend/SpringAOP.md#Spring AOP#打分要点",
+          "topic": "Spring AOP",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/java_backend/SpringAOP.md",
+          "score": 0.2353
+        },
+        {
+          "rank": 5,
+          "chunk_id": "java_backend/JVM.md#JVM#优秀回答范例",
+          "topic": "JVM",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/java_backend/JVM.md",
+          "score": 0.1875
+        }
+      ]
+    },
+    {
+      "id": "W01",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "盒模型和 box-sizing 的两种尺寸计算有什么区别",
+      "expected_topic": "CSS",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/CSS.md#CSS#核心讲解",
+          "topic": "CSS",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/CSS.md",
+          "score": 0.3043
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/CSS.md#CSS#打分要点",
+          "topic": "CSS",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/CSS.md",
+          "score": 0.3043
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/CSS.md#CSS#优秀回答范例",
+          "topic": "CSS",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/CSS.md",
+          "score": 0.2381
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/CSS.md#CSS#常见误区",
+          "topic": "CSS",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/CSS.md",
+          "score": 0.1579
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/性能优化.md#性能优化#打分要点",
+          "topic": "性能优化",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/性能优化.md",
+          "score": 0.1579
+        }
+      ]
+    },
+    {
+      "id": "W02",
+      "position": "web_frontend",
+      "category": "follow_up",
+      "query": "父子元素的外边距为什么会合并，flow-root 有什么作用",
+      "expected_topic": "CSS",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/CSS.md#CSS#核心讲解",
+          "topic": "CSS",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/CSS.md",
+          "score": 0.5814
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/CSS.md#CSS#常见误区",
+          "topic": "CSS",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/CSS.md",
+          "score": 0.4194
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/CSS.md#CSS#优秀回答范例",
+          "topic": "CSS",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/CSS.md",
+          "score": 0.4194
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/CSS.md#CSS#打分要点",
+          "topic": "CSS",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/CSS.md",
+          "score": 0.3571
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#核心讲解",
+          "topic": "Vue 响应式",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.1429
+        }
+      ]
+    },
+    {
+      "id": "W03",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "setTimeout 和 Promise.then 的微任务执行顺序",
+      "expected_topic": "JavaScript 事件循环",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#核心讲解",
+          "topic": "JavaScript 事件循环",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.7619
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#优秀回答范例",
+          "topic": "JavaScript 事件循环",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.5652
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#打分要点",
+          "topic": "JavaScript 事件循环",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.5652
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/Promise与async.md#Promise 与 async#核心讲解",
+          "topic": "Promise 与 async",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Promise与async.md",
+          "score": 0.5455
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#常见误区",
+          "topic": "JavaScript 事件循环",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.4737
+        }
+      ]
+    },
+    {
+      "id": "W04",
+      "position": "web_frontend",
+      "category": "paraphrase",
+      "query": "宏任务和微任务队列的执行顺序是怎样的",
+      "expected_topic": "JavaScript 事件循环",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#核心讲解",
+          "topic": "JavaScript 事件循环",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.6522
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#优秀回答范例",
+          "topic": "JavaScript 事件循环",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.4286
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#常见误区",
+          "topic": "JavaScript 事件循环",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.3846
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#打分要点",
+          "topic": "JavaScript 事件循环",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.3846
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/Promise与async.md#Promise 与 async#核心讲解",
+          "topic": "Promise 与 async",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Promise与async.md",
+          "score": 0.1579
+        }
+      ]
+    },
+    {
+      "id": "W05",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "浏览器从输入 URL 到页面渲染有哪些阶段",
+      "expected_topic": "浏览器渲染",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/浏览器渲染.md#浏览器渲染#核心讲解",
+          "topic": "浏览器渲染",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/浏览器渲染.md",
+          "score": 0.4444
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/浏览器渲染.md#浏览器渲染#常见误区",
+          "topic": "浏览器渲染",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/浏览器渲染.md",
+          "score": 0.4
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#核心讲解",
+          "topic": "JavaScript 事件循环",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.3182
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/浏览器渲染.md#浏览器渲染#优秀回答范例",
+          "topic": "浏览器渲染",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/浏览器渲染.md",
+          "score": 0.3182
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/跨域.md#跨域#核心讲解",
+          "topic": "跨域",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/跨域.md",
+          "score": 0.2857
+        }
+      ]
+    },
+    {
+      "id": "W06",
+      "position": "web_frontend",
+      "category": "scenario",
+      "query": "循环里读写 offsetWidth 为什么会引起布局抖动",
+      "expected_topic": "浏览器渲染",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/浏览器渲染.md#浏览器渲染#核心讲解",
+          "topic": "浏览器渲染",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/浏览器渲染.md",
+          "score": 0.44
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/浏览器渲染.md#浏览器渲染#优秀回答范例",
+          "topic": "浏览器渲染",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/浏览器渲染.md",
+          "score": 0.2222
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/性能优化.md#性能优化#核心讲解",
+          "topic": "性能优化",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/性能优化.md",
+          "score": 0.1765
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#核心讲解",
+          "topic": "JavaScript 事件循环",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.125
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/原型链与闭包.md#原型链与闭包#核心讲解",
+          "topic": "原型链与闭包",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/原型链与闭包.md",
+          "score": 0.125
+        }
+      ]
+    },
+    {
+      "id": "W07",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "强缓存和协商缓存有什么区别",
+      "expected_topic": "HTTP 缓存",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/HTTP缓存.md#HTTP 缓存#核心讲解",
+          "topic": "HTTP 缓存",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/HTTP缓存.md",
+          "score": 0.4762
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/HTTP缓存.md#HTTP 缓存#常见误区",
+          "topic": "HTTP 缓存",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/HTTP缓存.md",
+          "score": 0.2143
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/性能优化.md#性能优化#打分要点",
+          "topic": "性能优化",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/性能优化.md",
+          "score": 0.2143
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/浏览器渲染.md#浏览器渲染#核心讲解",
+          "topic": "浏览器渲染",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/浏览器渲染.md",
+          "score": 0.1538
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/HTTP缓存.md#HTTP 缓存#优秀回答范例",
+          "topic": "HTTP 缓存",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/HTTP缓存.md",
+          "score": 0.0833
+        }
+      ]
+    },
+    {
+      "id": "W08",
+      "position": "web_frontend",
+      "category": "follow_up",
+      "query": "ETag 和 Last-Modified 同时存在时优先哪个，304 怎么处理",
+      "expected_topic": "HTTP 缓存",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/HTTP缓存.md#HTTP 缓存#核心讲解",
+          "topic": "HTTP 缓存",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/HTTP缓存.md",
+          "score": 0.5
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/HTTP缓存.md#HTTP 缓存#打分要点",
+          "topic": "HTTP 缓存",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/HTTP缓存.md",
+          "score": 0.3478
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/HTTP缓存.md#HTTP 缓存#优秀回答范例",
+          "topic": "HTTP 缓存",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/HTTP缓存.md",
+          "score": 0.2857
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/Promise与async.md#Promise 与 async#核心讲解",
+          "topic": "Promise 与 async",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Promise与async.md",
+          "score": 0.1176
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/Promise与async.md#Promise 与 async#常见误区",
+          "topic": "Promise 与 async",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/Promise与async.md",
+          "score": 0.1176
+        }
+      ]
+    },
+    {
+      "id": "W09",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "Vue 3 的 Proxy 怎么做依赖收集和触发更新",
+      "expected_topic": "Vue 响应式",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#核心讲解",
+          "topic": "Vue 响应式",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.5484
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#优秀回答范例",
+          "topic": "Vue 响应式",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.4615
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#打分要点",
+          "topic": "Vue 响应式",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.44
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/Vue组件通信.md#Vue 组件通信#核心讲解",
+          "topic": "Vue 组件通信",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Vue组件通信.md",
+          "score": 0.3333
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#常见误区",
+          "topic": "Vue 响应式",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.3
+        }
+      ]
+    },
+    {
+      "id": "W10",
+      "position": "web_frontend",
+      "category": "paraphrase",
+      "query": "Vue 2 为什么直接新增属性检测不到",
+      "expected_topic": "Vue 响应式",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#核心讲解",
+          "topic": "Vue 响应式",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.6111
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#优秀回答范例",
+          "topic": "Vue 响应式",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.44
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/Vue组件通信.md#Vue 组件通信#核心讲解",
+          "topic": "Vue 组件通信",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Vue组件通信.md",
+          "score": 0.3
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#打分要点",
+          "topic": "Vue 响应式",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.2632
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/浏览器渲染.md#浏览器渲染#核心讲解",
+          "topic": "浏览器渲染",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/浏览器渲染.md",
+          "score": 0.2632
+        }
+      ]
+    },
+    {
+      "id": "W11",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "什么情况下跨域请求会触发 OPTIONS 预检",
+      "expected_topic": "跨域",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/跨域.md#跨域#核心讲解",
+          "topic": "跨域",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/跨域.md",
+          "score": 0.4348
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/Promise与async.md#Promise 与 async#核心讲解",
+          "topic": "Promise 与 async",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Promise与async.md",
+          "score": 0.2778
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/跨域.md#跨域#常见误区",
+          "topic": "跨域",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/跨域.md",
+          "score": 0.2778
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/跨域.md#跨域#优秀回答范例",
+          "topic": "跨域",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/跨域.md",
+          "score": 0.2778
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/跨域.md#跨域#打分要点",
+          "topic": "跨域",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/跨域.md",
+          "score": 0.2778
+        }
+      ]
+    },
+    {
+      "id": "W12",
+      "position": "web_frontend",
+      "category": "scenario",
+      "query": "长列表滚动卡顿怎么定位和优化",
+      "expected_topic": "性能优化",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/性能优化.md#性能优化#核心讲解",
+          "topic": "性能优化",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/性能优化.md",
+          "score": 0.4583
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/性能优化.md#性能优化#优秀回答范例",
+          "topic": "性能优化",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/性能优化.md",
+          "score": 0.3158
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/性能优化.md#性能优化#打分要点",
+          "topic": "性能优化",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/性能优化.md",
+          "score": 0.2778
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/性能优化.md#性能优化#常见误区",
+          "topic": "性能优化",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/性能优化.md",
+          "score": 0.1875
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/Vue组件通信.md#Vue 组件通信#优秀回答范例",
+          "topic": "Vue 组件通信",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/Vue组件通信.md",
+          "score": 0.0714
+        }
+      ]
+    },
+    {
+      "id": "W13",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "原型链上的属性查找和属性遮蔽怎么理解",
+      "expected_topic": "原型链与闭包",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/原型链与闭包.md#原型链与闭包#核心讲解",
+          "topic": "原型链与闭包",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/原型链与闭包.md",
+          "score": 0.5
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/原型链与闭包.md#原型链与闭包#常见误区",
+          "topic": "原型链与闭包",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/原型链与闭包.md",
+          "score": 0.3043
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#核心讲解",
+          "topic": "Vue 响应式",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.2727
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/原型链与闭包.md#原型链与闭包#打分要点",
+          "topic": "原型链与闭包",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/原型链与闭包.md",
+          "score": 0.2727
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/原型链与闭包.md#原型链与闭包#优秀回答范例",
+          "topic": "原型链与闭包",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/原型链与闭包.md",
+          "score": 0.2
+        }
+      ]
+    },
+    {
+      "id": "W14",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "Promise.all 和 allSettled 有什么区别",
+      "expected_topic": "Promise 与 async",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/Promise与async.md#Promise 与 async#核心讲解",
+          "topic": "Promise 与 async",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Promise与async.md",
+          "score": 0.65
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/Promise与async.md#Promise 与 async#优秀回答范例",
+          "topic": "Promise 与 async",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/Promise与async.md",
+          "score": 0.3636
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/JavaScript事件循环.md#JavaScript 事件循环#核心讲解",
+          "topic": "JavaScript 事件循环",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/JavaScript事件循环.md",
+          "score": 0.3
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/性能优化.md#性能优化#打分要点",
+          "topic": "性能优化",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/性能优化.md",
+          "score": 0.3
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/Promise与async.md#Promise 与 async#常见误区",
+          "topic": "Promise 与 async",
+          "section": "常见误区",
+          "source": "knowledge_base/knowledge/web_frontend/Promise与async.md",
+          "score": 0.2222
+        }
+      ]
+    },
+    {
+      "id": "W15",
+      "position": "web_frontend",
+      "category": "term",
+      "query": "Vue 组件 v-model 默认的 prop 和事件是什么",
+      "expected_topic": "Vue 组件通信",
+      "hit": true,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "web_frontend/Vue组件通信.md#Vue 组件通信#核心讲解",
+          "topic": "Vue 组件通信",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Vue组件通信.md",
+          "score": 0.7143
+        },
+        {
+          "rank": 2,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#核心讲解",
+          "topic": "Vue 响应式",
+          "section": "核心讲解",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.4545
+        },
+        {
+          "rank": 3,
+          "chunk_id": "web_frontend/Vue组件通信.md#Vue 组件通信#打分要点",
+          "topic": "Vue 组件通信",
+          "section": "打分要点",
+          "source": "knowledge_base/knowledge/web_frontend/Vue组件通信.md",
+          "score": 0.4545
+        },
+        {
+          "rank": 4,
+          "chunk_id": "web_frontend/Vue组件通信.md#Vue 组件通信#优秀回答范例",
+          "topic": "Vue 组件通信",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/Vue组件通信.md",
+          "score": 0.3333
+        },
+        {
+          "rank": 5,
+          "chunk_id": "web_frontend/Vue响应式.md#Vue 响应式#优秀回答范例",
+          "topic": "Vue 响应式",
+          "section": "优秀回答范例",
+          "source": "knowledge_base/knowledge/web_frontend/Vue响应式.md",
+          "score": 0.2941
+        }
+      ]
+    }
+  ],
+  "negative_cases": [
+    {
+      "id": "N01",
+      "kind": "cross_position",
+      "query": "缓存穿透和缓存击穿怎么处理",
+      "position": "web_frontend",
+      "expected": "结果不得出现 java_backend 片段",
+      "passed": true,
+      "result_count": 5,
+      "result_positions": [
+        "web_frontend"
+      ]
+    },
+    {
+      "id": "N02",
+      "kind": "no_match",
+      "query": "海王星喷气羽流",
+      "position": "java_backend",
+      "expected": "返回空数组",
+      "passed": true,
+      "result_count": 0,
+      "result_positions": []
+    },
+    {
+      "id": "N03",
+      "kind": "empty_query",
+      "query": "",
+      "position": "java_backend",
+      "expected": "返回空数组",
+      "passed": true,
+      "result_count": 0,
+      "result_positions": []
+    },
+    {
+      "id": "N04",
+      "kind": "invalid_position",
+      "query": "JVM 运行时数据区",
+      "position": "unknown",
+      "expected": "返回空数组",
+      "passed": true,
+      "result_count": 0,
+      "result_positions": []
+    },
+    {
+      "id": "N05",
+      "kind": "invalid_top_k",
+      "query": "JVM 运行时数据区",
+      "position": "java_backend",
+      "expected": "返回空数组",
+      "passed": true,
+      "result_count": 0,
+      "result_positions": []
+    }
+  ]
+}

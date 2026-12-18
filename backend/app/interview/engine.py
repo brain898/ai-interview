@@ -23,7 +23,7 @@ from ..schemas import Answer, Chunk, InterviewerMessage, Question, TurnEvaluatio
 from . import rules
 from .policy import decide
 from .question_bank import QuestionBank
-from .speaker import SpeakContext
+from .speaker import SpeakContext, TemplateSpeaker
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +38,7 @@ class Speaker(Protocol):
 
 Retriever = Callable[[str, str, int], list[Chunk]]
 ProjectRetriever = Callable[..., SelectedQuestion | Question | None]
+RETRIEVE_TOP_K = 4
 
 SELF_INTRO = Question(id="self_intro", position="common", type="behavior", topic="自我介绍",
                       difficulty=1, question="请做一个简单的自我介绍",
@@ -136,7 +137,9 @@ class InterviewSession:
             self.finished = True
             return self._emit("answer_reverse", reverse_question=ans.text, finished=True)
 
-        chunks = self._retrieve(self.current, ans.text) if stage != "self_intro" else []
+        chunks = self._retrieve(stage, ans.text)
+        if chunks:
+            turn["references"] = [c.chunk_id for c in chunks]
         ev = self.evaluator.evaluate(self.current, ans, chunks)
         self.turns.append(turn)
         self.evaluations.append(ev)
@@ -184,6 +187,25 @@ class InterviewSession:
     @property
     def stage(self) -> str:
         return rules.STAGES[self.stage_index][0]
+
+    def _retrieve(self, stage: str, answer_text: str) -> list[Chunk]:
+        """按「考点 + 题干 + 回答」检索岗位知识库，给评估器当参考。
+
+        自我介绍和行为题与岗位技术知识无关，不检索。检索失败只记日志，不打断面试。
+        同考点的片段排在前面，题库题目的 topic 与知识库二级标题一致。
+        """
+        if self._project_reference is not None:
+            return list(self._project_reference)
+        if self.retriever is None or stage in ("self_intro", "behavior") or self.current is None:
+            return []
+        q = self.current
+        query = f"{q.topic} {q.question} {answer_text}"
+        try:
+            chunks = list(self.retriever(query, self.position, RETRIEVE_TOP_K))
+        except Exception as exc:  # 知识库读取失败时退回无参考评估
+            logger.warning("知识库检索失败，本轮不带参考：%s", type(exc).__name__)
+            return []
+        return sorted(chunks, key=lambda c: c.topic != q.topic)
 
     def _close_question(self):
         """一道主问题结束：每满 UPGRADE_EVERY 道检查一次升档。"""
@@ -233,20 +255,6 @@ class InterviewSession:
         lo, hi = rules.TIER_RULES[self.tier]["difficulty"]
         return self.bank.pick(position=self.position, qtype=qtype, difficulty=(lo, hi),
                               exclude=self._asked, prefer_topics=self.weak_topics, rng=self._rng)
-
-    def _retrieve(self, question: Question, answer_text: str) -> list[Chunk]:
-        """用当前题目补充回答上下文；检索失败时返回空片段，保证面试继续。"""
-        if self._project_reference is not None:
-            return list(self._project_reference)
-        if self.retriever is None:
-            return []
-        query = f"{question.question}\n{answer_text}"
-        try:
-            return self.retriever(query, self.position, 5)
-        except Exception:
-            logger.exception("检索失败，本轮使用空片段继续面试：position=%s，top_k=5，query=%r",
-                             self.position, query)
-            return []
 
     def _start_question(self, q: Question, stage: str, reference: list[Chunk] | None = None):
         self._asked.add(q.id)
@@ -317,7 +325,11 @@ class InterviewSession:
     def _emit(self, action: str, *, finished: bool = False, **ctx_kwargs) -> InterviewerMessage:
         ctx = SpeakContext(action=action, tier=self.tier, position=self.position, stage=self.stage,
                            history=self.turns[-6:], **ctx_kwargs)
-        text = self.speaker.say(ctx)
+        if self._current_project_card is not None and action in ("ask", "next_stage", "pull_back"):
+            # 项目题卡已由选题模型改写，保持问句与本轮评分范围一致。
+            text = TemplateSpeaker().say(ctx)
+        else:
+            text = self.speaker.say(ctx)
         msg = InterviewerMessage(text=text, stage=self.stage, action=action,
                                  question_id=self.current.id if self.current else None,
                                  tier=self.tier, finished=finished)

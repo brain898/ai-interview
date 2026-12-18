@@ -88,7 +88,7 @@ def test_intro_does_not_retrieve_and_normal_round_forwards_chunks():
     answer_text = "热点商品过期后会并发回源，需要考虑缓存击穿。"
     session.answer(Answer(text=answer_text))
 
-    assert retriever.calls == [(f"{asked.question}\n{answer_text}", "java_backend", 5)]
+    assert retriever.calls == [(f"{asked.topic} {asked.question} {answer_text}", "java_backend", 4)]
     assert evaluator.calls[-1]["question"].id == asked.id
     assert evaluator.calls[-1]["chunks"] == [CHUNK]
 

@@ -1,11 +1,11 @@
 // UI-01 页面样例数据源。
-// 从 knowledge_base/question_bank/ 的 DATA-02.2 正式版本（d613c3ed151a）抽样：
+// 从 knowledge_base/question_bank/ 的 DATA-02.2 正式版本（收尾复算 5c9a92fb2976）抽样：
 // 两个岗位各 1 道技术题、1 道项目题、1 道场景题，另有 2 道 common 共用行为题。
 // 本文件只用于样例交互验证，不代表真实接口；UI-02 接入时由前端 API 模块替换。
 export const sampleSource = {
   kind: 'sample',
   label: '页面样例',
-  version: 'DATA-02.2 · d613c3ed151a',
+  version: 'DATA-02.2 · 5c9a92fb2976',
   positions: [
     { id: 'java_backend', name: 'Java 后端开发' },
     { id: 'web_frontend', name: 'Web 前端开发' },

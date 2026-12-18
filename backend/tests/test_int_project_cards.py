@@ -162,6 +162,30 @@ def test_next_project_turn_gets_project_answer_history_and_used_point():
     assert session.records[-1].stage == "project"
 
 
+def test_project_question_and_pull_back_keep_selected_wording():
+    selected = selected_card()
+
+    class RewritingSpeaker(TemplateSpeaker):
+        def say(self, ctx):
+            if ctx.stage == "project" and ctx.action in ("ask", "next_stage", "pull_back"):
+                return "模型改成了另一个问题？"
+            return super().say(ctx)
+
+    class OffTopicEvaluator(RecordingEvaluator):
+        def evaluate(self, question, answer, chunks):
+            result = super().evaluate(question, answer, chunks)
+            return result.model_copy(update={"off_topic": question.id == selected.question.id})
+
+    session = make_session(lambda **kwargs: selected, OffTopicEvaluator())
+    session.speaker = RewritingSpeaker()
+    message = move_to_project(session)
+    assert message.text.endswith(selected.question.question)
+    pulled_back = session.answer(Answer(text="我想聊一下我的学校。"))
+    assert pulled_back.action == "pull_back"
+    assert pulled_back.text.endswith(selected.question.question)
+    assert session.current.key_points == selected.question.key_points
+
+
 def test_project_stage_falls_back_to_template_when_card_lookup_fails(caplog):
     def project_retriever(**kwargs):
         raise RuntimeError("模拟题卡检索故障")

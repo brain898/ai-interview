@@ -327,7 +327,9 @@ def test_unselectable_cards_are_not_sent_to_selector():
         return {"selection": WAIT}
 
     no_rubric = Candidate(BANK.by_id["java-tech-001"], None, 0.8)
-    selected = select_question([no_rubric, WAIT_CANDIDATE], RUBRICS, INTRO, ask=ask)
+    # 模拟题卡尚未配置映射，避免依赖正式题库中某道题的覆盖状态。
+    rubrics = [item for item in RUBRICS if item.question_id != no_rubric.question.id]
+    selected = select_question([no_rubric, WAIT_CANDIDATE], rubrics, INTRO, ask=ask)
 
     assert selected is not None
     payload = json.loads(captured[0][1]["content"])

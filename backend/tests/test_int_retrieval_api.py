@@ -35,7 +35,7 @@ def test_interview_api_injects_search_and_skips_intro(monkeypatch):
         question = main.BANK.by_id[intro.json()["message"]["question_id"]]
         answer_text = "热点商品过期后会并发回源"
         assert client.post(path + "/answer", json={"text": answer_text}).status_code == 200
-        assert calls == [(f"{question.question}\n{answer_text}", "java_backend", 5)]
+        assert calls == [(f"{question.topic} {question.question} {answer_text}", "java_backend", 4)]
 
 
 def test_interview_api_continues_when_search_fails(monkeypatch):
