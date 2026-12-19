@@ -160,8 +160,9 @@ class InterviewSession:
         self.decisions.append({"question_id": self.current.id, "action": d.action, "reason": d.reason})
 
         if d.action == "next":
+            note = OFF_TOPIC_NOTE if ev.off_topic and self._pulled_back else ""
             self._close_question()
-            return self._advance(note=OFF_TOPIC_NOTE if ev.off_topic else "")
+            return self._advance(note=note)
 
         rec.follow_ups += 1
         if d.action == "pull_back":

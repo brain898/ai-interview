@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+import pytest
+
 from app.evaluation.placeholder import KeywordEvaluator
 from app.interview import rules
 from app.interview.engine import InterviewSession
@@ -21,9 +23,9 @@ Q = Question(id="t-1", position="java_backend", type="tech", topic="集合框架
              follow_ups=[FollowUp(trigger=["红黑树"], question="为什么用红黑树？")])
 
 
-def ev(overall=3.0, missed=None, keywords=None, off_topic=False, gave_up=False):
+def ev(overall=3.0, missed=None, keywords=None, off_topic=False, gave_up=False, hit=None):
     return TurnEvaluation(question_id="t-1", turn_index=1, scores={}, overall=overall,
-                          missed_points=missed or [], keywords=keywords or [],
+                          missed_points=missed or [], keywords=keywords or [], hit_points=hit or [],
                           off_topic=off_topic, gave_up=gave_up)
 
 
@@ -45,9 +47,17 @@ def new_session(evaluator=None, **kw) -> InterviewSession:
 # ---------------------------------------------------------------- 决策规则
 
 def test_give_up_moves_on():
-    d = decide(Q, ev(gave_up=True), answer_text="不会", follow_ups_done=0, limit=2,
+    d = decide(Q, ev(overall=1.0, gave_up=True), answer_text="不会", follow_ups_done=0, limit=2,
                used_follow_ups=set(), pulled_back=False)
     assert d.action == "next"
+
+
+@pytest.mark.parametrize(("overall", "hit"), [(2.75, ["数组"]), (2.0, []), (1.75, ["数组"])])
+def test_give_up_flag_alone_does_not_prevent_follow_up(overall, hit):
+    d = decide(Q, ev(overall=overall, gave_up=True, hit=hit, missed=["红黑树"]),
+               answer_text="细节记不清了", follow_ups_done=0, limit=2,
+               used_follow_ups=set(), pulled_back=False)
+    assert d.action == "follow_up_missing"
 
 
 def test_trigger_word_uses_bank_follow_up():
@@ -105,15 +115,35 @@ def test_off_topic_self_intro_twice_moves_on_with_remark():
 
 
 def test_off_topic_tech_answer_is_pulled_back_then_skipped():
-    s = new_session(KeywordEvaluator(BANK.questions))
+    class LowScoreOffTopic(FixedEvaluator):
+        def evaluate(self, question, answer, chunks):
+            result = super().evaluate(question, answer, chunks)
+            return result.model_copy(update={"off_topic": question.type == "tech"})
+
+    s = new_session(LowScoreOffTopic(1.25))
     s.start()
     s.answer(Answer(text=INTRO))
     first_q = s.current.id
     m1 = s.answer(Answer(text=OFF_TOPIC))
     assert m1.action == "pull_back" and s.current.id == first_q
+    assert "仍然" not in m1.text and "没有回答" not in m1.text
     m2 = s.answer(Answer(text=OFF_TOPIC))
     assert m2.action in ("ask", "next_stage") and s.current.id != first_q
     assert m2.text.startswith("这个问题你没有回答")
+
+
+def test_explicit_give_up_with_off_topic_flag_moves_on_without_remark():
+    class GaveUp(FixedEvaluator):
+        def evaluate(self, question, answer, chunks):
+            result = super().evaluate(question, answer, chunks)
+            return result.model_copy(update={"gave_up": True, "off_topic": question.type == "tech"})
+
+    s = new_session(GaveUp(1.0))
+    s.start()
+    s.answer(Answer(text=INTRO))
+    msg = s.answer(Answer(text="不会"))
+    assert msg.action == "ask"
+    assert "没有回答" not in msg.text
 
 
 def test_vague_but_technical_answer_is_not_off_topic():

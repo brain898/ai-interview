@@ -41,6 +41,7 @@ UPGRADE_THRESHOLD = 4.0
 
 # 回答的平均分（1 到 5）低于这个值，视为基本没答上，不再追问，直接换题
 GIVE_UP_SCORE = 1.5
+GAVE_UP_MAX_SCORE = 2.0
 
 
 def start_tier(history_count: int, pressure: bool) -> str:
