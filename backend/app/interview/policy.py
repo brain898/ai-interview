@@ -9,24 +9,43 @@ from .rules import GAVE_UP_MAX_SCORE, GIVE_UP_SCORE
 
 @dataclass
 class Decision:
-    action: str                 # follow_up_bank / follow_up_missing / pull_back / next
-    follow_up_text: str = ""    # 预写追问的原文，或要追问的遗漏要点
+    action: str                 # follow_up_bank / follow_up_missing / follow_up_hint / pull_back / next
+    follow_up_text: str = ""    # 预写追问的原文，或要追问的遗漏要点/方向提示词
     reason: str = ""            # 写进日志和报告，答辩时能指出每一步为什么这样走
 
 
 def decide(question: Question, evaluation: TurnEvaluation, *, answer_text: str,
            follow_ups_done: int, limit: int, used_follow_ups: set[str],
-           pulled_back: bool) -> Decision:
+           pulled_back: bool, style: str = "standard", hint_given: bool = False) -> Decision:
     """规则按顺序判断，命中第一条就返回。
 
-    1. 明确放弃、均分低于 2.0 且没有命中要点：换题。
-    2. 跑题：这道题还没拉回过就拉回原题，拉回过还跑题就换题。
-    3. 均分低于 1.5：基本没答上，换题。
-    4. 追问次数已到上限：换题。
-    5. 回答里出现了预写追问的触发词：按题库追问。
-    6. 有遗漏的要点：针对第一条遗漏追问。
-    7. 都没有：换题。
+    1. 练习模式下首次卡住（明确放弃或低分）：给一句方向提示，不泄露答案。
+    2. 明确放弃、均分低于 2.0 且没有命中要点：换题。
+    3. 跑题：这道题还没拉回过就拉回原题，拉回过还跑题就换题。
+    4. 均分低于 1.5：基本没答上，换题。
+    5. 追问次数已到上限：换题。
+    6. 回答里出现了预写追问的触发词：按题库追问。
+    7. 有遗漏的要点：针对第一条遗漏追问。
+    8. 都没有：换题。
     """
+    stuck = (
+        (evaluation.gave_up and evaluation.overall < GAVE_UP_MAX_SCORE and not evaluation.hit_points)
+        or (not evaluation.off_topic and evaluation.overall < GIVE_UP_SCORE)
+    )
+    if (
+        style == "practice"
+        and stuck
+        and not hint_given
+        and follow_ups_done < limit
+        and question.type != "behavior"
+    ):
+        hint_direction = question.topic or "核心原理与使用场景"
+        return Decision(
+            "follow_up_hint",
+            follow_up_text=hint_direction,
+            reason=f"练习模式下暂未答出（均分 {evaluation.overall}），围绕「{hint_direction}」给一句方向提示",
+        )
+
     if evaluation.gave_up and evaluation.overall < GAVE_UP_MAX_SCORE and not evaluation.hit_points:
         return Decision("next", reason=f"基本没答上（均分 {evaluation.overall}），换题")
 

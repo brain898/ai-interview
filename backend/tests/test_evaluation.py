@@ -202,7 +202,8 @@ def test_report_uses_llm_summary_when_available(monkeypatch):
     report = build_report(record, load_weights("java_backend"))
 
     assert report.report_id == "r_66a078f2e87e"
-    assert report.total_score == 46
+    # 各维度按题组（主 65% + 追问 35%）先合并再求均，避免重复追问拉偏总分
+    assert report.total_score == 47
     assert report.degraded is False
     assert report.highlights == summary["highlights"]
     assert report.problems[0].quote == "方法区，应该是这样"
@@ -224,7 +225,7 @@ def test_report_falls_back_when_summary_call_fails(monkeypatch):
 
     assert report.degraded is True
     # 汇总失败不影响总分、逐题结果和薄弱考点。
-    assert report.total_score == 46
+    assert report.total_score == 47
     assert len(report.per_question) == 8
     assert report.weak_topics == ["JVM", "Java 基础", "并发", "集合框架", "系统设计"]
     assert report.highlights or report.problems or report.suggestions

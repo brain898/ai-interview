@@ -42,6 +42,8 @@ def test_tech_answer_gets_same_topic_chunks_first():
     s = new_session(rag.search)
     s.start()
     s.answer(Answer(text=INTRO))
+    while s.stage != "tech":
+        s.answer(Answer(text="跳过" if s.stage == "project" else "不会"))
     question = s.current
     assert question.type == "tech"
     s.answer(Answer(text="我不太确定，大概和缓存有关。"))
