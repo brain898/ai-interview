@@ -56,9 +56,8 @@ def generate_report(session_id: str):
             raise HTTPException(400, f"无法生成报告：{exc}") from exc
 
         report = build_report(record, weights)
-        user_id = store.get_session_user(session_id) or "anonymous"
         try:
-            store.save_report(report, user_id)
+            store.save_report(report, snapshot=data)
         except Exception:  # 数据库写失败不吞掉报告本身，至少让用户看到结果
             log.exception("保存报告失败：session_id=%s", session_id)
         return report

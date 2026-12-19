@@ -219,14 +219,19 @@ def _fallback_problems(record: SessionRecord, pairs: list[tuple[TurnEvaluation, 
 def _positive_comment_text(comment: str) -> str:
     """从点评里取出亮点部分，避免把“漏掉要点/建议补充”误当成亮点。"""
     text = _clean_comment(comment)
-    # 整条点评以建议开头时没有可提取的积极评价，直接跳过。
-    if text.startswith(("建议", "需要", "应该", "可以", "下一步", "先")):
-        return ""
     for marker in ("。建议", "；建议", "，建议", "。但", "，但", "但漏", "。不过", "，不过"):
         index = text.find(marker)
         if index > 0:
             text = text[:index].strip()
             break
+    if text.startswith(("建议", "需要", "应该", "下一步")):
+        return ""
+    # 「可以准确区分」「先解释了」也可能在描述学生已经做到的事。
+    if text.startswith(("可以先", "可以再", "可以补充", "可以尝试", "可以考虑", "可以进一步",
+                        "可以结合", "可以改为", "可以多", "可以用")):
+        return ""
+    if text.startswith("先") and "了" not in text.split("。", 1)[0].replace("了解", ""):
+        return ""
     return text
 
 

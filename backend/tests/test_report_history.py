@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app import main
@@ -39,6 +42,42 @@ def test_session_snapshot_prefers_memory_over_stale_database(monkeypatch):
     })
 
     assert routes._session_snapshot("s_memory")["source"] == "memory"
+
+
+def test_report_restores_finished_snapshot_for_history(monkeypatch):
+    record = _sample("session_record.json")
+    sid = record["session_id"]
+    record["finished"] = True
+    store.save_session(sid, {**record, "finished": False, "turns": []}, "u1")
+    session = SimpleNamespace(lock=threading.Lock(), snapshot=lambda: record)
+    monkeypatch.setattr(main, "SESSIONS", {sid: session})
+    monkeypatch.setattr(settings, "llm_api_key", "")
+
+    with TestClient(main.app) as client:
+        result = client.post(f"/api/interviews/{sid}/report")
+        assert result.status_code == 200
+        main.SESSIONS.clear()
+        assert store.load_session(sid) == record
+        rows = client.get("/api/history", params={"user_id": "u1", "position": record["position"]}).json()
+        assert len(rows) == 1
+        assert rows[0]["report_id"] == result.json()["report_id"]
+        assert rows[0]["total_score"] == result.json()["total_score"]
+        assert store.list_history("anonymous") == []
+        assert client.post(f"/api/interviews/{sid}/report").json() == result.json()
+
+
+def test_report_write_failure_rolls_back_snapshot():
+    before = {"session_id": "s1", "position": "java_backend", "finished": False}
+    store.save_session("s1", before, "u1")
+    # 模拟第二条写入被 SQLite 拒绝，不能留下只更新了一半的记录。
+    with store._connect() as conn:
+        conn.execute("""CREATE TRIGGER reject_report BEFORE INSERT ON reports
+                        BEGIN SELECT RAISE(ABORT, 'report rejected'); END""")
+    with pytest.raises(sqlite3.IntegrityError, match="report rejected"):
+        store.save_report({"report_id": "r1", "session_id": "s1"},
+                          snapshot={**before, "finished": True})
+    assert store.load_session("s1") == before
+    assert store.get_report_by_session("s1") is None
 
 
 def test_count_sessions_ignores_unfinished(tmp_path, monkeypatch):

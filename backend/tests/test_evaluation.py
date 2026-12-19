@@ -104,6 +104,15 @@ def test_positive_comment_text_skips_leading_suggestions():
     assert _positive_comment_text("能说出要点。建议继续补充作用。") == "能说出要点"
 
 
+def test_positive_comment_text_distinguishes_feedback_from_instructions():
+    assert _positive_comment_text("可以准确区分线程与进程。") == "可以准确区分线程与进程。"
+    assert _positive_comment_text("先给出结论，再用项目解释了缓存失效的原因。")
+    assert _positive_comment_text("可以补充一个项目例子。") == ""
+    assert _positive_comment_text("可以先了解线程调度。") == ""
+    assert _positive_comment_text("先了解线程调度。") == ""
+    assert _positive_comment_text("先给出结论，再补充一个例子。") == ""
+
+
 def test_valid_topics_filter_current_position():
     meta = {
         "java": {"position": "java_backend", "type": "tech", "topic": "JVM"},
