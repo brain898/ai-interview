@@ -27,17 +27,14 @@ def _report_lock(session_id: str) -> threading.Lock:
 
 
 def _session_snapshot(session_id: str) -> dict | None:
-    data = store.load_session(session_id)
-    if data is not None:
-        return data
-    # 测试或持久化暂时失败时，仍可以从内存里的当前会话生成报告。
+    # 内存里的当前会话是最新状态；数据库保存失败时它可能比 SQLite 更新。
     from .. import main
 
     session = getattr(main, "SESSIONS", {}).get(session_id)
-    if session is None:
-        return None
-    with session.lock:
-        return session.snapshot()
+    if session is not None:
+        with session.lock:
+            return session.snapshot()
+    return store.load_session(session_id)
 
 
 @router.post("/interviews/{session_id}/report")
@@ -59,9 +56,8 @@ def generate_report(session_id: str):
             raise HTTPException(400, f"无法生成报告：{exc}") from exc
 
         report = build_report(record, weights)
-        user_id = store.get_session_user(session_id) or "anonymous"
         try:
-            store.save_report(report, user_id)
+            store.save_report(report, snapshot=data)
         except Exception:  # 数据库写失败不吞掉报告本身，至少让用户看到结果
             log.exception("保存报告失败：session_id=%s", session_id)
         return report

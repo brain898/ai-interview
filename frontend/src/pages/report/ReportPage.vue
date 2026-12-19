@@ -203,6 +203,7 @@ async function practice() {
           </div>
           <span class="caption">总分</span>
           <el-tag v-if="positionName" type="info" effect="plain" :disable-transitions="true">{{ positionName }}</el-tag>
+          <p v-if="report.degraded" class="degraded-note">汇总服务暂时不可用，当前报告由逐题评估结果生成。</p>
         </div>
         <div ref="radarEl" class="radar" role="img" aria-label="能力雷达图" />
       </section>
@@ -321,6 +322,14 @@ async function practice() {
 .caption {
   font-size: var(--font-small);
   color: var(--muted);
+}
+.degraded-note {
+  margin: 0;
+  max-width: 180px;
+  color: var(--muted);
+  font-size: var(--font-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .radar {
   width: 100%;

@@ -20,6 +20,13 @@ from ..schemas import (PerQuestion, Problem, Report, SessionRecord,
 log = logging.getLogger(__name__)
 
 DIMENSIONS = ("correctness", "depth", "logic", "job_fit", "fluency")
+DIMENSION_LABELS = {
+    "correctness": "正确性",
+    "depth": "深度",
+    "logic": "逻辑",
+    "job_fit": "岗位匹配",
+    "fluency": "表达",
+}
 WEIGHTS_FILE = Path(__file__).with_name("weights.json")
 
 SUMMARY_PROMPT = """你是模拟面试的报告分析老师。请根据逐题评估结果写报告摘要。
@@ -60,9 +67,12 @@ def _load_question_meta() -> dict[str, dict]:
     return meta
 
 
-def _valid_topics(meta: dict[str, dict]) -> set[str]:
+def _valid_topics(meta: dict[str, dict], position: str) -> set[str]:
+    # 只接受当前岗位（以及共用题库）的技术题、场景题考点，避免跨岗位同名考点混入薄弱点。
     return {item.get("topic", "") for item in meta.values()
-            if item.get("type") in ("tech", "scene") and item.get("topic")}
+            if item.get("type") in ("tech", "scene")
+            and item.get("position") in (position, "common")
+            and item.get("topic")}
 
 
 def _project_names(record: SessionRecord) -> list[str]:
@@ -193,15 +203,14 @@ def _fallback_problems(record: SessionRecord, pairs: list[tuple[TurnEvaluation, 
         old = worst.get(ev.question_id)
         if old is None or ev.overall < old[0].overall:
             quote = ev.evidence[0] if ev.evidence and ev.evidence[0] in answer else answer[:100]
-            parts = []
             if ev.gave_up:
-                parts.append("没有作答，无法体现掌握程度")
+                issue = "没有作答，无法体现掌握程度"
             elif ev.off_topic:
-                parts.append("回答与问题无关")
-            if ev.missed_points:
-                parts.append("漏掉要点：" + "、".join(ev.missed_points[:3])
-                             + "，导致回答缺少关键细节")
-            issue = "；".join(parts) or _clean_comment(ev.comment) or "回答不完整，需要补充细节"
+                issue = "回答与问题无关"
+            elif ev.missed_points:
+                issue = "漏掉要点：" + "、".join(ev.missed_points[:3]) + "，导致回答缺少关键细节"
+            else:
+                issue = _clean_comment(ev.comment) or "回答不完整，需要补充细节"
             worst[ev.question_id] = (ev, quote, issue)  # type: ignore[assignment]
     ordered = sorted(worst.items(), key=lambda item: item[1][0].overall)[:limit]
     return [Problem(question_id=qid, quote=item[1], issue=item[2]) for qid, item in ordered]
@@ -215,6 +224,14 @@ def _positive_comment_text(comment: str) -> str:
         if index > 0:
             text = text[:index].strip()
             break
+    if text.startswith(("建议", "需要", "应该", "下一步")):
+        return ""
+    # 「可以准确区分」「先解释了」也可能在描述学生已经做到的事。
+    if text.startswith(("可以先", "可以再", "可以补充", "可以尝试", "可以考虑", "可以进一步",
+                        "可以结合", "可以改为", "可以多", "可以用")):
+        return ""
+    if text.startswith("先") and "了" not in text.split("。", 1)[0].replace("了解", ""):
+        return ""
     return text
 
 
@@ -252,8 +269,15 @@ def _fallback_suggestions(per_question: list[dict], pairs: list[tuple[TurnEvalua
             parts.append("补齐：" + "、".join(ev.missed_points[:3])
                          + "；先用自己的话复述每个要点的作用，再结合一个项目例子说明")
         if not parts:
-            continue
-        text = f"复习「{item['topic']}」：" + "；".join(parts)
+            if ev.overall >= 3:
+                continue
+            # 低分但模型没有给出漏要点、跑题或放弃标记时，也要给一条能执行的建议。
+            weakest = min(DIMENSIONS, key=lambda dim: ev.scores.get(dim, 0))
+            label = DIMENSION_LABELS.get(weakest, weakest)
+            parts.append(f"先用“结论—要点—例子”重答一遍，重点补强{label}：逐点说明原因，"
+                         "再选一个要点结合项目或练习中的例子说明")
+        topic = item.get("topic") or "这道题"
+        text = f"复习「{topic}」：" + "；".join(parts)
         if text in seen:
             continue
         seen.add(text)
@@ -367,7 +391,7 @@ def build_report(record: SessionRecord | dict, weights: dict[str, float]) -> Rep
         degraded = True
 
     weak_topics: list[str] = []
-    allowed_topics = _valid_topics(meta)
+    allowed_topics = _valid_topics(meta, record.position)
     for q in record.questions:
         if q.stage in ("tech", "scene") and q.score < 3 and q.topic in allowed_topics:
             if q.topic not in weak_topics:

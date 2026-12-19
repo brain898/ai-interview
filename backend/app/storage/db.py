@@ -68,32 +68,38 @@ def _connect() -> Iterator[sqlite3.Connection]:
 
 def save_session(session_id: str, record: Any, user_id: str | None = None) -> None:
     """保存一场面试的快照。user_id 为 None 时保留原来的用户。"""
+    with _LOCK, _connect() as conn:
+        _save_session(conn, session_id, record, user_id)
+
+
+def _save_session(conn: sqlite3.Connection, session_id: str, record: Any, user_id: str | None) -> str:
+    """在调用方的事务内保存快照，返回该场面试的用户。"""
     data = record.model_dump() if hasattr(record, "model_dump") else dict(record)
     payload = json.dumps(data, ensure_ascii=False)
     position = str(data.get("position", ""))
     created_at = str(data.get("created_at", ""))
     finished = 1 if data.get("finished") else 0
-    with _LOCK, _connect() as conn:
-        owner = (user_id or "").strip()
-        if not owner:
-            row = conn.execute("SELECT user_id FROM sessions WHERE session_id = ?",
-                               (session_id,)).fetchone()
-            owner = row["user_id"] if row else "anonymous"
-        conn.execute(
-            """
-            INSERT INTO sessions
-                (session_id, user_id, position, created_at, finished, record_json, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(session_id) DO UPDATE SET
-                user_id = excluded.user_id,
-                position = excluded.position,
-                created_at = excluded.created_at,
-                finished = excluded.finished,
-                record_json = excluded.record_json,
-                updated_at = excluded.updated_at
-            """,
-            (session_id, owner, position, created_at, finished, payload, _now()),
-        )
+    owner = (user_id or "").strip()
+    if not owner:
+        row = conn.execute("SELECT user_id FROM sessions WHERE session_id = ?",
+                           (session_id,)).fetchone()
+        owner = row["user_id"] if row else "anonymous"
+    conn.execute(
+        """
+        INSERT INTO sessions
+            (session_id, user_id, position, created_at, finished, record_json, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(session_id) DO UPDATE SET
+            user_id = excluded.user_id,
+            position = excluded.position,
+            created_at = excluded.created_at,
+            finished = excluded.finished,
+            record_json = excluded.record_json,
+            updated_at = excluded.updated_at
+        """,
+        (session_id, owner, position, created_at, finished, payload, _now()),
+    )
+    return owner
 
 
 def load_session(session_id: str) -> dict | None:
@@ -120,10 +126,15 @@ def count_sessions(user_id: str, position: str) -> int:
     return int(row["n"])
 
 
-def save_report(report: Any, user_id: str = "anonymous") -> None:
+def save_report(report: Any, user_id: str = "anonymous", *, snapshot: dict | None = None) -> None:
     data = report.model_dump() if hasattr(report, "model_dump") else dict(report)
     payload = json.dumps(data, ensure_ascii=False)
     with _LOCK, _connect() as conn:
+        if snapshot is not None:
+            # 最后一轮写库可能失败。用同一事务补存最终快照，保留原用户，确保历史页能查到报告。
+            if snapshot.get("session_id") != data["session_id"] or not snapshot.get("finished"):
+                raise ValueError("报告需要同一场已结束面试的快照")
+            user_id = _save_session(conn, data["session_id"], snapshot, None)
         conn.execute(
             """
             INSERT INTO reports
