@@ -11,7 +11,8 @@ export async function transcribe(file, signal) {
   }
   const result = await response.json().catch(() => null)
   if (!response.ok) {
-    const message = typeof result?.detail === 'string' ? result.detail : '识别失败，请重试或改用文字输入'
+    const fallback = response.status === 429 ? '请求过多，请稍后重试' : '识别失败，请重试或改用文字输入'
+    const message = typeof result?.detail === 'string' ? result.detail : fallback
     const error = new Error(message)
     error.status = response.status
     throw error

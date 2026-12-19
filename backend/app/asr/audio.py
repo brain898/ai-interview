@@ -59,6 +59,9 @@ def normalize(audio: bytes, filename: str) -> tuple[bytes, float]:
 
     if not pcm or not any(pcm):
         raise AudioError(400, "没有检测到声音，请重新录音")
+    # 快速连点可能只留下几十毫秒的非静音尾包，避免送去云端或本地推理。
+    if len(pcm) < RATE * 2 // 10:
+        raise AudioError(400, "录音太短，请说完后再点完成录音")
     return bytes(pcm), len(pcm) / (RATE * 2)
 
 

@@ -1,7 +1,7 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowDown, ArrowRight, Clock, Operation } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, Clock, Operation, VideoPlay } from '@element-plus/icons-vue'
 import { interviewApi } from '../../api/interview'
 import { getUserId } from '../../userId'
 import PageHeader from '../../components/common/PageHeader.vue'
@@ -18,15 +18,41 @@ const loading = ref(true)
 const starting = ref(false)
 const loadError = ref('')
 const startError = ref('')
+const lastSession = ref(null)
+const resumePosition = computed(() => positions.value.find(p => p.id === lastSession.value?.position))
 
 onMounted(loadPositions)
+onMounted(checkSession)
+
+async function checkSession() {
+  // 独立查询，旧会话失效或服务暂时不可用都不阻塞选岗。
+  try {
+    const key = 'ai-interview.last-session'
+    const id = sessionStorage.getItem(key)
+    if (!id || !/^[\w-]+$/.test(id)) return
+    const record = await interviewApi.record(id).catch(error => {
+      if (error.status !== 404) throw error
+      return null
+    })
+    if (sessionStorage.getItem(key) !== id) return
+    if (!record || record.finished === true) {
+      sessionStorage.removeItem(key)
+    } else if (record.session_id === id && record.finished === false) {
+      lastSession.value = { id, position: record.position }
+    }
+  } catch {
+    // 本次没有可确认的续面记录。
+  }
+}
 
 async function loadPositions() {
   loading.value = true
   loadError.value = ''
   try {
     const data = await interviewApi.positions()
-    if (!Array.isArray(data)) throw new Error('岗位数据格式异常')
+    if (!Array.isArray(data) || data.some(p =>
+      typeof p?.id !== 'string' || !p.id.trim() || typeof p.name !== 'string' || !p.name.trim()
+    )) throw new Error('岗位数据格式异常，请重试')
     positions.value = data
     selected.value = data[0]?.id ?? ''
   } catch (error) {
@@ -109,6 +135,10 @@ async function start() {
           <el-icon v-if="!starting"><ArrowRight /></el-icon>
         </el-button>
       </div>
+      <el-button v-if="resumePosition" class="resume" text :icon="VideoPlay" :disabled="starting"
+                 @click="router.push({ name: 'interview', params: { sessionId: lastSession.id } })">
+        继续上次的 {{ resumePosition.name }} 面试
+      </el-button>
     </template>
   </section>
 </template>
@@ -204,6 +234,11 @@ async function start() {
   border-radius: var(--space-1);
   box-shadow: var(--shadow-active);
 }
+.resume {
+  align-self: center;
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--el-color-primary-dark-2);
+}
 @media (max-width: 912px) {
   .grid { gap: var(--space-2); }
 }
@@ -229,5 +264,11 @@ async function start() {
   .name { font-size: var(--font-body); padding-right: var(--space-3); }
   .topics { justify-content: start; }
   .actions .el-button { width: 100%; min-width: 0; }
+}
+@media (max-width: 640px) and (max-height: 640px) {
+  .home { gap: var(--space-2); }
+  .position.el-radio, .loading-card { min-height: 136px; }
+  .loading-card { height: 136px; }
+  .resume { margin-top: 0; }
 }
 </style>
