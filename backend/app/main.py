@@ -17,6 +17,7 @@ from .evaluation.evaluator import LLMEvaluator
 from .evaluation.routes import router as report_router
 from .interview import rules
 from .interview.engine import InterviewSession, QuestionRecord, SELF_INTRO
+from .interview.projects import extract_project_hooks
 from .interview.question_bank import QuestionBank
 from .interview.speaker import POSITION_NAMES, LLMSpeaker
 from .rag.routes import router as rag_router
@@ -122,12 +123,15 @@ def _question_for_snapshot(data: dict, records: list[QuestionRecord],
                         difficulty=1, question="你有什么想问我的吗？")
     if not qid:
         return None
+    saved_question = next((r.question for r in records if r.question_id == qid), "")
     bank_q = BANK.by_id.get(qid)
     if bank_q is None:
         return Question(id=qid, position=data.get("position", ""),
                         type=_STAGE_QTYPES.get(data.get("stage", ""), "behavior"),
                         topic=records[-1].topic if records else "", difficulty=2,
-                        question=(last.get("text") if last else "") or "请继续回答")
+                        question=saved_question or last.get("text") or "请继续回答")
+    if saved_question:
+        return bank_q.model_copy(update={"question": saved_question})
     if "{project}" in bank_q.question:
         used = max(0, sum(1 for r in records if r.stage == "project") - 1)
         project = project_hooks[used % len(project_hooks)] if project_hooks else "你做过的一个项目"
@@ -159,15 +163,18 @@ def _resume_session(data: dict) -> InterviewSession:
 
     for item in data.get("questions", []):
         rec = QuestionRecord(question_id=item["question_id"], stage=item["stage"],
-                             topic=item.get("topic", ""), follow_ups=int(item.get("follow_ups", 0)))
+                             topic=item.get("topic", ""), question=item.get("question", ""),
+                             follow_ups=int(item.get("follow_ups", 0)))
         s.records.append(rec)
     for ev in s.evaluations:
         rec = next((r for r in s.records if r.question_id == ev.question_id), None)
         if rec is not None:
             rec.turn_scores.append(ev.overall)
             rec.hit_points.update(ev.hit_points)
-        if ev.question_id == "self_intro":
-            s.project_hooks = list(ev.keywords)
+    last_intro = next((t["text"] for t in reversed(s.turns)
+                       if t.get("role") == "student" and t.get("question_id") == "self_intro"), "")
+    intro_keywords = next((ev.keywords for ev in reversed(s.evaluations) if ev.question_id == "self_intro"), [])
+    s.project_hooks = extract_project_hooks(last_intro, intro_keywords)
 
     for item in s.decisions:
         if item.get("action") == "follow_up_missing":

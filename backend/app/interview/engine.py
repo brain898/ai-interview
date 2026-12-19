@@ -21,6 +21,7 @@ from ..asr import analyze_expression
 from ..schemas import Answer, Chunk, InterviewerMessage, Question, TurnEvaluation
 from . import rules
 from .policy import decide
+from .projects import extract_project_hooks
 from .question_bank import QuestionBank
 from .speaker import SpeakContext
 
@@ -51,6 +52,7 @@ class QuestionRecord:
     question_id: str
     stage: str
     topic: str
+    question: str = ""
     turn_scores: list[float] = field(default_factory=list)
     follow_ups: int = 0
     hit_points: set[str] = field(default_factory=set)      # 这道题各轮累计答到的要点
@@ -146,7 +148,7 @@ class InterviewSession:
             if ev.off_topic:
                 self.decisions.append({"question_id": SELF_INTRO.id, "action": "next",
                                        "reason": "拉回后仍然跑题，进入技术题"})
-            self.project_hooks = [k for k in ev.keywords if k]
+            self.project_hooks = extract_project_hooks(ans.text, ev.keywords)
             return self._advance(note=OFF_TOPIC_NOTE if ev.off_topic else "")
 
         rec = self.records[-1]
@@ -251,7 +253,7 @@ class InterviewSession:
             q = q.model_copy(update={"question": q.question.replace("{project}", project)})
         self.current = q
         self._pulled_back = False
-        self.records.append(QuestionRecord(question_id=q.id, stage=stage, topic=q.topic))
+        self.records.append(QuestionRecord(question_id=q.id, stage=stage, topic=q.topic, question=q.question))
 
     def _emit(self, action: str, *, finished: bool = False, **ctx_kwargs) -> InterviewerMessage:
         ctx = SpeakContext(action=action, tier=self.tier, position=self.position, stage=self.stage,
@@ -276,6 +278,7 @@ class InterviewSession:
             "turns": self.turns.copy(),
             "evaluations": [e.model_dump() for e in self.evaluations],
             "questions": [{"question_id": r.question_id, "stage": r.stage, "topic": r.topic,
+                           "question": r.question,
                            "score": r.score, "follow_ups": r.follow_ups} for r in self.records],
             "tier_trace": self.tier_trace.copy(),
             "decisions": self.decisions.copy(),

@@ -10,6 +10,7 @@ from app.evaluation.placeholder import KeywordEvaluator
 from app.interview import rules
 from app.interview.engine import InterviewSession
 from app.interview.policy import decide
+from app.interview.projects import extract_project_hooks
 from app.interview.question_bank import QuestionBank
 from app.interview.speaker import TemplateSpeaker
 from app.schemas import Answer, FollowUp, Question, TurnEvaluation
@@ -208,6 +209,20 @@ def test_full_interview_reaches_end_in_stage_order():
     assert msg.action == "answer_reverse"
     tech = [r for r in s.records if r.stage == "tech"]
     assert len(tech) == 4 and len({r.question_id for r in tech}) == 4
+
+
+def test_project_hooks_filter_school_stack_fillers_and_invented_names():
+    intro = "浙江工商大学软件工程专业，会 Java、Spring Boot 和「Vue 3」，做过非常多的项目，也做过的一个项目。"
+    keywords = ["浙江工商大学", "Spring Boot", "Java", "Vue 3", "非常多的", "的一个", "编造的项目平台"]
+    assert extract_project_hooks(intro, keywords) == []
+    assert extract_project_hooks("做了一个校园二手交易平台", []) == ["校园二手交易平台"]
+
+
+def test_project_hooks_follow_intro_order_and_limit_to_three():
+    intro = "做了一个校园二手交易平台，参与了「随手记」，也做了一个志愿报名网站和「第四个项目」。"
+    assert extract_project_hooks(intro, ["志愿报名网站", "随手记", "校园二手交易平台"]) == [
+        "校园二手交易平台", "随手记", "志愿报名网站",
+    ]
 
 
 def test_project_question_uses_hook_from_self_intro():

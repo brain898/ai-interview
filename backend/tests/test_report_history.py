@@ -167,3 +167,30 @@ def test_restart_can_continue_unfinished_interview(tmp_path, monkeypatch):
         })
         assert continued.status_code == 200
         assert len(client.get(path).json()["turns"]) > len(before["turns"])
+
+
+def test_project_question_matches_message_after_restart_and_in_report(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "project.db")
+    monkeypatch.setattr(settings, "llm_api_key", "")
+    monkeypatch.setattr(main, "SESSIONS", {})
+
+    with TestClient(main.app) as client:
+        started = client.post("/api/interviews", json={"position": "java_backend"}).json()
+        sid = started["session_id"]
+        path = f"/api/interviews/{sid}"
+        msg = client.post(path + "/answer", json={
+            "text": "我是浙江工商大学软件工程专业学生，用 Spring Boot 做了一个校园二手交易平台。",
+        }).json()["message"]
+        for _ in range(4):
+            msg = client.post(path + "/answer", json={"text": "不会"}).json()["message"]
+        assert msg["stage"] == "project"
+        data = store.load_session(sid)
+        saved_question = data["questions"][-1]["question"]
+        assert "校园二手交易平台" in saved_question and saved_question in msg["text"]
+        main.SESSIONS.clear()
+        assert main._get(sid).current.question == saved_question
+        while not msg["finished"]:
+            msg = client.post(path + "/answer", json={"text": "不会"}).json()["message"]
+        report = client.post(path + "/report").json()
+        project = next(q for q in report["per_question"] if q["question_id"] == data["questions"][-1]["question_id"])
+        assert project["question"] == saved_question

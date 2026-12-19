@@ -131,6 +131,7 @@ class QuestionSummary(BaseModel):
     topic: str
     score: float
     follow_ups: int
+    question: str = ""
 
 
 class TierChange(BaseModel):
