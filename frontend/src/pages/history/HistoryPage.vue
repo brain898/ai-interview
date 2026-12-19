@@ -36,7 +36,10 @@ async function load() {
     ])
     if (seq !== requestSeq) return
     rows.value = Array.isArray(history) ? history : []
-    positions.value = Array.isArray(positionList) ? positionList : []
+    // 岗位接口临时失败时保留已加载的选项，避免筛选框和“全部岗位”一起消失。
+    if (Array.isArray(positionList) && positionList.length) {
+      positions.value = positionList
+    }
   } catch (error) {
     if (seq !== requestSeq) return
     loadError.value = error.message
