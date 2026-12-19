@@ -46,7 +46,7 @@ const activePath = computed(() => {
       </el-button>
     </nav>
 
-    <main>
+    <main :class="{ 'interview-area': route.name === 'interview' }">
       <router-view :key="route.path" />
     </main>
   </div>
@@ -144,5 +144,8 @@ main {
   .brand span { display: none; }
   nav { padding-inline: var(--space-1); }
   .el-menu { gap: 0; }
+}
+@media (max-height: 640px) {
+  .interview-area { padding-block: var(--space-1); }
 }
 </style>

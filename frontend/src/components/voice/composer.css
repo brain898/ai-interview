@@ -18,7 +18,32 @@
   align-items: center;
 }
 .voice-composer .actions :deep(.el-button) { border-radius: var(--space-1); }
-@media (max-width: 420px) {
+@media (max-width: 420px), (max-height: 640px) {
   .voice-composer { padding: var(--space-1); }
   .voice-composer .actions { padding-top: var(--space-1); }
+}
+
+/* 长回答在输入框内滚动，给题干和操作按钮留出空间。 */
+.interview .list { min-height: var(--space-8); }
+@media (max-height: 700px) {
+  .voice-composer :deep(.el-textarea__inner) {
+    /* 覆盖 Element Plus 自动计算的行内高度上限。 */
+    max-height: 6em !important;
+    overflow-y: auto !important;
+  }
+}
+@media (max-height: 520px) {
+  .interview:has(.voice-composer) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(var(--space-8), 1fr) auto;
+    gap: var(--space-1);
+  }
+  .interview .page-header, .interview .voice-composer { grid-column: 1 / -1; }
+  .interview .stage { align-self: center; }
+  .interview .stage :deep(.avatar) { width: var(--space-6); height: var(--space-6); }
+  .voice-composer :deep(.el-textarea__inner) {
+    min-height: 3em !important;
+    max-height: 3em !important;
+  }
 }
