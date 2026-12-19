@@ -33,18 +33,30 @@ def _load(directory: str):
     )
 
 
-def chunks(pcm: bytes, seconds: int):
+def chunks(pcm: bytes, seconds: int, *, search_seconds: int = 4):
     """每段不超过上限，优先在尾部低音量处切分，不重叠、不丢采样。"""
+    if seconds < 2 or search_seconds < 1:
+        raise ValueError("分段上限至少两秒，搜索窗口至少一秒")
     samples = np.frombuffer(pcm, dtype="<i2")
     frame = RATE // 50
     start, limit = 0, RATE * seconds
     while len(samples) - start > limit:
         end = start + limit
-        lo = end - min(4 * RATE, limit // 4)
+        lo = end - min(search_seconds, seconds - 1) * RATE
         window = samples[lo:end].astype(np.float32).reshape(-1, frame)
         energy = np.mean(window * window, axis=1)
-        # 以低能量窗口的中心为边界，不切掉窗口本身。
-        split = lo + int(energy.argmin()) * frame + frame // 2
+        # 用连续 180 毫秒的能量选停顿，避免把单帧低谷当作断句处。
+        # 刚超过分段上限时，给尾段至少留一秒，避免单独识别几毫秒的碎片。
+        width = 9
+        pauses = np.convolve(energy, np.ones(width), mode="valid")
+        first = lo + width * frame // 2
+        count = max(1, (len(samples) - RATE - first) // frame + 1)
+        pauses = pauses[:count]
+        # 一段连续静音的中间最适合切分，给前后两句各留一点余量。
+        left = right = int(pauses.argmin())
+        while right + 1 < len(pauses) and pauses[right + 1] == pauses[left]:
+            right += 1
+        split = first + (left + right) // 2 * frame
         yield pcm[start * 2:split * 2]
         start = split
     yield pcm[start * 2:]
@@ -52,8 +64,8 @@ def chunks(pcm: bytes, seconds: int):
 
 def paraformer(pcm: bytes) -> str:
     pieces = []
-    # 限制一次推理的序列长度，避免长回答的注意力矩阵占用过多内存。
-    for part in chunks(pcm, 24):
+    # 本地模型长段混说时容易漏句。在第 3 至 10 秒内找停顿，短录音直接识别。
+    for part in chunks(pcm, 10, search_seconds=7):
         samples = np.frombuffer(part, dtype="<i2").astype(np.float32) / 32768.0
         with _lock:
             model = _load(str(settings.paraformer_dir))
