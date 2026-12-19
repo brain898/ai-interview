@@ -43,6 +43,10 @@ UPGRADE_THRESHOLD = 4.0
 GIVE_UP_SCORE = 1.5
 GAVE_UP_MAX_SCORE = 2.0
 
+# 单题分以主问题为主，各轮追问合计占 35%。
+MAIN_QUESTION_WEIGHT = 0.65
+FOLLOW_UP_WEIGHT = 0.35
+
 
 def start_tier(history_count: int, pressure: bool) -> str:
     """起始档位：第一次练友好档，练过 1 到 2 次追问档，3 次以上或打开压力面开关直接压力档。"""

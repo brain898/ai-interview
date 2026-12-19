@@ -60,8 +60,13 @@ class QuestionRecord:
 
     @property
     def score(self) -> float:
-        # 一道题的分 = 主问题和各次追问回答的平均分
-        return round(sum(self.turn_scores) / len(self.turn_scores), 2) if self.turn_scores else 0.0
+        if not self.turn_scores:
+            return 0.0
+        main, *follow_ups = self.turn_scores
+        if not follow_ups:
+            return main
+        follow_up_avg = sum(follow_ups) / len(follow_ups)
+        return round(rules.MAIN_QUESTION_WEIGHT * main + rules.FOLLOW_UP_WEIGHT * follow_up_avg, 2)
 
 
 @dataclass

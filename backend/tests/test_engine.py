@@ -8,7 +8,7 @@ import pytest
 
 from app.evaluation.placeholder import KeywordEvaluator
 from app.interview import rules
-from app.interview.engine import InterviewSession
+from app.interview.engine import InterviewSession, QuestionRecord
 from app.interview.policy import decide
 from app.interview.projects import extract_project_hooks
 from app.interview.question_bank import QuestionBank
@@ -258,6 +258,11 @@ def test_bank_loads_and_ids_unique():
         for t in ("tech", "project", "scene"):
             assert any(q.position == pos and q.type == t for q in BANK.questions), (pos, t)
     assert any(q.type == "behavior" for q in BANK.questions)
+
+
+@pytest.mark.parametrize(("turn_scores", "score"), [([], 0.0), ([4.0], 4.0), ([4, 2], 3.3), ([4, 1, 3], 3.3)])
+def test_question_score_weights_main_answer_and_follow_up_average(turn_scores, score):
+    assert QuestionRecord("t-1", "tech", "集合框架", turn_scores=turn_scores).score == score
 
 
 def test_follow_up_does_not_reask_hit_or_asked_points():
