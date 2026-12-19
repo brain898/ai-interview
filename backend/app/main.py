@@ -177,7 +177,17 @@ def _resume_session(data: dict) -> InterviewSession:
     s.project_hooks = extract_project_hooks(last_intro, intro_keywords)
 
     for item in s.decisions:
-        if item.get("action") == "follow_up_missing":
+        action = item.get("action")
+        if action == "follow_up_bank":
+            q = BANK.by_id.get(item.get("question_id"))
+            match = re.search(r"回答提到「(.+?)」", item.get("reason", ""))
+            if q and match:
+                # 和 decide 一样按题库顺序匹配，并跳过已经问过的原文。
+                used = next((fu.question for fu in q.follow_ups
+                             if match.group(1) in fu.trigger and fu.question not in s._used_follow_ups), None)
+                if used:
+                    s._used_follow_ups.add(used)
+        elif action == "follow_up_missing":
             match = re.search(r"漏了要点「(.+?)」", item.get("reason", ""))
             rec = next((r for r in s.records if r.question_id == item.get("question_id")), None)
             if match and rec is not None:
@@ -201,10 +211,9 @@ def _get(session_id: str) -> InterviewSession:
         return s
     data = store.load_session(session_id)
     if data is None:
-        raise HTTPException(404, "找不到这场面试，可能是后端重启过，请重新开始")
+        raise HTTPException(404, "找不到这场面试，请重新开始")
     s = _resume_session(data)
-    SESSIONS[s.session_id] = s
-    return s
+    return SESSIONS.setdefault(s.session_id, s)
 
 
 @app.post("/api/interviews/{session_id}/answer", response_model=MessageResponse)
@@ -242,4 +251,4 @@ def get_interview(session_id: str):
     data = store.load_session(session_id)
     if data is not None:
         return data
-    raise HTTPException(404, "找不到这场面试，可能是后端重启过，请重新开始")
+    raise HTTPException(404, "找不到这场面试，请重新开始")

@@ -16,7 +16,7 @@ from app import main
 from app.config import settings
 from app.evaluation import routes
 from app.evaluation.routes import generate_report
-from app.schemas import Report
+from app.schemas import Report, TurnEvaluation
 from app.storage import db as store
 
 SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "接口样例"
@@ -194,3 +194,27 @@ def test_project_question_matches_message_after_restart_and_in_report(tmp_path, 
         report = client.post(path + "/report").json()
         project = next(q for q in report["per_question"] if q["question_id"] == data["questions"][-1]["question_id"])
         assert project["question"] == saved_question
+
+
+def test_restart_does_not_repeat_bank_follow_up(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "follow_up.db")
+    monkeypatch.setattr(settings, "llm_api_key", "")
+    monkeypatch.setattr(main, "SESSIONS", {})
+
+    def evaluate(self, question, answer, chunks):
+        return TurnEvaluation(question_id=question.id, turn_index=0, scores={}, overall=3.0)
+
+    monkeypatch.setattr(main.LLMEvaluator, "evaluate", evaluate)
+    with TestClient(main.app) as client:
+        sid = client.post("/api/interviews", json={"position": "java_backend", "pressure": True}).json()["session_id"]
+        path = f"/api/interviews/{sid}"
+        client.post(path + "/answer", json={"text": "我是软件工程专业学生。"})
+        q = main.SESSIONS[sid].current
+        trigger = q.follow_ups[0].trigger[0]
+        first = client.post(path + "/answer", json={"text": trigger}).json()["message"]
+        assert first["action"] == "follow_up_bank"
+        main.SESSIONS.clear()
+        restored = main._get(sid)
+        assert restored._used_follow_ups == {q.follow_ups[0].question}
+        second = client.post(path + "/answer", json={"text": trigger}).json()["message"]
+        assert second["text"] != first["text"]
