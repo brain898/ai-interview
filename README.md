@@ -80,7 +80,7 @@ scripts/               联调脚本、语音识别实测
 
 **题库浏览。** `/questions` 从 `/api/positions` 读取岗位，按岗位和题型调用 `GET /api/questions`；列表支持展开参考要点和追问，并处理加载、空结果、失败和重试。题目数据直接来自 `knowledge_base/question_bank/`，不会打包进前端。接口的 `position`、`type` 参数、排序和错误格式见[接口约定](docs/接口约定.md#二后端接口)，样例见[questions.json](docs/接口样例/questions.json)。
 
-**RAG 检索。** 检索调试路由默认关闭；启动后端前设置 `RAG_DEBUG_ENABLED=1` 后，可调用 `POST /api/rag/search` 查询知识库片段，请求格式见[接口约定](docs/接口约定.md#二后端接口)。面试引擎尚未正式接入检索和降级，RAG 效果验收和项目追问试点的正式接入仍在推进。
+**RAG 检索。** 技术题、项目题和场景题已接入本地词项检索，检索失败时本轮按无参考片段评估。项目追问试点的向量检索尚未接入主流程。检索调试路由默认关闭，启动后端前设置 `RAG_DEBUG_ENABLED=1` 后，可调用 `POST /api/rag/search` 查询知识库片段。请求格式见[接口约定](docs/接口约定.md#二后端接口)。
 
 ## 语音输入
 

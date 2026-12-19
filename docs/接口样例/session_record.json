@@ -939,56 +939,64 @@
       "stage": "tech",
       "topic": "JVM",
       "score": 2.67,
-      "follow_ups": 1
+      "follow_ups": 1,
+      "question": "说一下 JVM 运行时数据区分为哪几块，各自存什么。"
     },
     {
       "question_id": "java-tech-002",
       "stage": "tech",
       "topic": "Java 基础",
       "score": 2.88,
-      "follow_ups": 1
+      "follow_ups": 1,
+      "question": "== 和 equals 有什么区别？重写 equals 时为什么要同时重写 hashCode？"
     },
     {
       "question_id": "java-tech-004",
       "stage": "tech",
       "topic": "并发",
       "score": 2.88,
-      "follow_ups": 2
+      "follow_ups": 2,
+      "question": "synchronized 和 ReentrantLock 有什么区别？"
     },
     {
       "question_id": "java-tech-001",
       "stage": "tech",
       "topic": "集合框架",
       "score": 2.88,
-      "follow_ups": 2
+      "follow_ups": 2,
+      "question": "HashMap 的底层结构是什么？put 一个元素时发生了什么？"
     },
     {
       "question_id": "java-project-001",
       "stage": "project",
       "topic": "项目深挖",
       "score": 3.08,
-      "follow_ups": 1
+      "follow_ups": 1,
+      "question": "校园二手交易平台里你具体负责哪一块？用了哪些技术，为什么选它们？"
     },
     {
       "question_id": "java-project-002",
       "stage": "project",
       "topic": "项目深挖",
       "score": 3.08,
-      "follow_ups": 0
+      "follow_ups": 0,
+      "question": "校园二手交易平台开发过程中遇到最难的一个问题是什么？你是怎么定位和解决的？"
     },
     {
       "question_id": "java-scene-001",
       "stage": "scene",
       "topic": "系统设计",
       "score": 2.88,
-      "follow_ups": 1
+      "follow_ups": 1,
+      "question": "如果让你设计一个秒杀接口，一万人同时抢一百件商品，你会怎么防止超卖？"
     },
     {
       "question_id": "common-behavior-003",
       "stage": "behavior",
       "topic": "学习能力",
       "score": 2.88,
-      "follow_ups": 1
+      "follow_ups": 1,
+      "question": "最近自学的一项新技术是什么？你是怎么学的，学到什么程度？"
     }
   ],
   "tier_trace": [

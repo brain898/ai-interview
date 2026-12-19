@@ -21,6 +21,7 @@ from ..asr import analyze_expression
 from ..schemas import Answer, Chunk, InterviewerMessage, Question, TurnEvaluation
 from . import rules
 from .policy import decide
+from .projects import extract_project_hooks
 from .question_bank import QuestionBank
 from .speaker import SpeakContext
 
@@ -51,6 +52,7 @@ class QuestionRecord:
     question_id: str
     stage: str
     topic: str
+    question: str = ""
     turn_scores: list[float] = field(default_factory=list)
     follow_ups: int = 0
     hit_points: set[str] = field(default_factory=set)      # 这道题各轮累计答到的要点
@@ -58,8 +60,13 @@ class QuestionRecord:
 
     @property
     def score(self) -> float:
-        # 一道题的分 = 主问题和各次追问回答的平均分
-        return round(sum(self.turn_scores) / len(self.turn_scores), 2) if self.turn_scores else 0.0
+        if not self.turn_scores:
+            return 0.0
+        main, *follow_ups = self.turn_scores
+        if not follow_ups:
+            return main
+        follow_up_avg = sum(follow_ups) / len(follow_ups)
+        return round(rules.MAIN_QUESTION_WEIGHT * main + rules.FOLLOW_UP_WEIGHT * follow_up_avg, 2)
 
 
 @dataclass
@@ -101,7 +108,7 @@ class InterviewSession:
         reason = "打开了压力面" if self.pressure else f"该岗位已练 {self.history_count} 次"
         self.tier_trace.append({"after_question": 0, "tier": self.tier, "reason": reason})
 
-    # ------------------------------------------------------------------ 对外的两个方法
+    # ------------------------------------------------------------------ 对外方法
 
     def start(self) -> InterviewerMessage:
         self.current = SELF_INTRO
@@ -146,7 +153,7 @@ class InterviewSession:
             if ev.off_topic:
                 self.decisions.append({"question_id": SELF_INTRO.id, "action": "next",
                                        "reason": "拉回后仍然跑题，进入技术题"})
-            self.project_hooks = [k for k in ev.keywords if k]
+            self.project_hooks = extract_project_hooks(ans.text, ev.keywords)
             return self._advance(note=OFF_TOPIC_NOTE if ev.off_topic else "")
 
         rec = self.records[-1]
@@ -160,8 +167,9 @@ class InterviewSession:
         self.decisions.append({"question_id": self.current.id, "action": d.action, "reason": d.reason})
 
         if d.action == "next":
+            note = OFF_TOPIC_NOTE if ev.off_topic and self._pulled_back else ""
             self._close_question()
-            return self._advance(note=OFF_TOPIC_NOTE if ev.off_topic else "")
+            return self._advance(note=note)
 
         rec.follow_ups += 1
         if d.action == "pull_back":
@@ -172,6 +180,19 @@ class InterviewSession:
         if d.action == "follow_up_missing":
             rec.asked_points.add(d.follow_up_text)
         return self._emit(d.action, follow_up_text=d.follow_up_text, last_answer=ans.text)
+
+    def finish_early(self) -> InterviewerMessage:
+        if self.finished:
+            raise RuntimeError("面试已经结束")
+        if not any(r.turn_scores for r in self.records):
+            raise ValueError("请至少回答一道面试题后再结束")
+        question_id = self.current.id
+        while self.records and not self.records[-1].turn_scores:
+            self.records.pop()
+        self.finished = True
+        self.current = None
+        self.decisions.append({"question_id": question_id, "action": "end", "reason": "学生提前结束"})
+        return self._emit("end", finished=True)
 
     # ------------------------------------------------------------------ 内部
 
@@ -250,7 +271,7 @@ class InterviewSession:
             q = q.model_copy(update={"question": q.question.replace("{project}", project)})
         self.current = q
         self._pulled_back = False
-        self.records.append(QuestionRecord(question_id=q.id, stage=stage, topic=q.topic))
+        self.records.append(QuestionRecord(question_id=q.id, stage=stage, topic=q.topic, question=q.question))
 
     def _emit(self, action: str, *, finished: bool = False, **ctx_kwargs) -> InterviewerMessage:
         ctx = SpeakContext(action=action, tier=self.tier, position=self.position, stage=self.stage,
@@ -275,6 +296,7 @@ class InterviewSession:
             "turns": self.turns.copy(),
             "evaluations": [e.model_dump() for e in self.evaluations],
             "questions": [{"question_id": r.question_id, "stage": r.stage, "topic": r.topic,
+                           "question": r.question,
                            "score": r.score, "follow_ups": r.follow_ups} for r in self.records],
             "tier_trace": self.tier_trace.copy(),
             "decisions": self.decisions.copy(),

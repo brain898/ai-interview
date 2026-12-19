@@ -91,6 +91,11 @@ def _question_texts(record: SessionRecord, meta: dict[str, dict]) -> dict[str, s
     for q in record.questions:
         bank = meta.get(q.question_id)
         text = bank.get("question", "") if bank else ""
+        if q.question:
+            texts[q.question_id] = q.question
+            if "{project}" in text:
+                project_index += 1
+            continue
         if text and "{project}" in text:
             name = names[project_index % len(names)] if names else "你做过的一个项目"
             project_index += 1
