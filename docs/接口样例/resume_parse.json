@@ -1,0 +1,27 @@
+{
+  "profile": {
+    "education": ["浙江工商大学 软件工程 本科"],
+    "skills": [
+      {"name": "Java", "level": "熟练"},
+      {"name": "Spring Boot", "level": "熟练"},
+      {"name": "MySQL", "level": "熟练"},
+      {"name": "Redis", "level": "熟悉"}
+    ],
+    "projects": [
+      {
+        "name": "校园二手交易平台",
+        "role": "负责订单和库存模块",
+        "summary": "面向校内学生的二手物品发布、下单与库存扣减系统",
+        "tech_stack": ["Java", "Spring Boot", "MySQL", "Redis"],
+        "challenges": ["高并发下单库存超卖与缓存一致性"],
+        "results": ["压测下单接口稳定通过并无超卖"]
+      }
+    ],
+    "internships": [],
+    "competitions": [],
+    "other_practices": [],
+    "source_type": "text"
+  },
+  "warnings": [],
+  "degraded": false
+}

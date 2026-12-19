@@ -1,0 +1,20 @@
+{
+  "retry_id": "rt_a1b2c3d4e5f6",
+  "report_id": "r_66a078f2e87e",
+  "session_id": "s_66a078f2e87e",
+  "question_id": "java-tech-003",
+  "turn_index": 2,
+  "actual_question": "说一下 JVM 运行时数据区分为哪几块，各自存什么。",
+  "original_answer": "JVM 内存分成堆和虚拟机栈，堆放对象实例，栈里是栈帧，然后就是方法区，应该是这样。",
+  "new_answer": "JVM 运行时数据区分为线程共享的堆和方法区（元空间），以及线程私有的虚拟机栈、本地方法栈和程序计数器。堆存对象实例，元空间存类元信息，栈帧放局部变量表和操作数栈，程序计数器记录当前字节码行号。",
+  "original_score": 2.67,
+  "new_score": 4.25,
+  "score_delta": 1.58,
+  "original_scores": {"correctness": 2.6, "depth": 2.1, "logic": 3.0, "job_fit": 3.0, "fluency": 3.0},
+  "new_scores": {"correctness": 4.5, "depth": 4.0, "logic": 4.5, "job_fit": 4.0, "fluency": 4.0},
+  "added_points": ["方法区 元空间 类信息", "程序计数器", "本地方法栈"],
+  "remaining_missed_points": [],
+  "comment": "完整覆盖了线程共享与线程私有的五个区域，结构清晰。",
+  "degraded": false,
+  "created_at": "2026-12-19T10:30:00+08:00"
+}
