@@ -2,7 +2,7 @@
 // 面试官圆形头像（叶文哲）。倾听段一直循环，面试官说话时把说话段叠在上面淡入。
 // 视频是 AI 生成的 480×480 循环片段，生成和裁剪过程见 docs/测试记录/2026-12-14-面试官头像.md。
 // 两位面试官按会话 ID 固定挑一位：同一场刷新后不变，不同场之间近似随机，不需要后端存。
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import aListen from './interviewer/a-listen.mp4'
 import aTalk from './interviewer/a-talk.mp4'
 import aPoster from './interviewer/a-poster.jpg'
@@ -27,21 +27,33 @@ const chosen = computed(() => {
   return interviewers[hash % interviewers.length]
 })
 
-const label = computed(() => (props.speaking ? '提问中' : props.finished ? '已结束' : '倾听中'))
+const talking = computed(() => props.speaking && !props.finished)
+const label = computed(() => (props.finished ? '已结束' : talking.value ? '提问中' : '倾听中'))
 
 // 系统设置了「减少动态效果」时不自动播放，只显示静止的首帧
 const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const talkVideo = ref(null)
+
+watch([talking, talkVideo], ([active, video]) => {
+  if (!video) return
+  if (!active || still) {
+    video.pause()
+    return
+  }
+  video.currentTime = 0
+  video.play().catch(() => {})
+}, { flush: 'post' })
 </script>
 
 <template>
   <div class="stage">
-    <div :class="['avatar', { speaking }]" role="img" :aria-label="'AI 面试官，' + label">
+    <div :class="['avatar', { speaking: talking }]" role="img" :aria-label="'AI 面试官，' + label">
       <video :key="chosen.listen" :src="chosen.listen" :poster="chosen.poster"
              :autoplay="!still" muted loop playsinline preload="auto" aria-hidden="true" />
-      <video :key="chosen.talk" :src="chosen.talk" :class="['talk', { on: speaking }]"
-             :autoplay="!still" muted loop playsinline preload="auto" aria-hidden="true" />
+      <video :key="chosen.talk" ref="talkVideo" :src="chosen.talk" :class="['talk', { on: talking && !still }]"
+             muted loop playsinline preload="auto" aria-hidden="true" />
     </div>
-    <span :class="['tag', { speaking }]" aria-hidden="true">{{ label }}</span>
+    <span :class="['tag', { speaking: talking }]" aria-hidden="true">{{ label }}</span>
   </div>
 </template>
 
@@ -82,6 +94,9 @@ video {
   border: 1px solid var(--line);
 }
 .tag.speaking { color: var(--primary); background: var(--tint); border-color: var(--el-color-primary-light-7); }
+@media (max-height: 760px) {
+  .avatar { width: 84px; height: 84px; }
+}
 @media (max-width: 640px) {
   .avatar { width: 72px; height: 72px; }
   .stage { gap: 4px; }

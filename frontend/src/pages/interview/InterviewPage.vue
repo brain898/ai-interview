@@ -3,7 +3,7 @@
 // 进页面先拉会话记录恢复对话，所以刷新页面、从别的页面跳进来都能接着面。
 // 不显示环节进度条，环节切换由面试官的话自然带出，保持沉浸感。
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { interviewApi } from '../../api/interview'
 import PageHeader from '../../components/common/PageHeader.vue'
@@ -35,8 +35,35 @@ let pendingSync = null
 
 const canSend = computed(() => input.value.trim() && !recording.value && !sending.value && !finishing.value && !finished.value)
 
-onMounted(load)
-onBeforeUnmount(() => clearTimeout(speakTimer))
+const hasUnsubmittedAnswer = computed(() => !finished.value && (recording.value || sending.value || input.value.trim()))
+
+function onBeforeUnload(event) {
+  if (!hasUnsubmittedAnswer.value) return
+  event.preventDefault()
+  event.returnValue = true
+}
+
+onMounted(() => {
+  window.addEventListener('beforeunload', onBeforeUnload)
+  load()
+})
+onBeforeUnmount(() => {
+  clearTimeout(speakTimer)
+  window.removeEventListener('beforeunload', onBeforeUnload)
+})
+
+onBeforeRouteLeave(async (to) => {
+  if (to.name === 'report' && to.params.sessionId === props.sessionId) return
+  if (!hasUnsubmittedAnswer.value) return
+  try {
+    await ElMessageBox.confirm('离开可能丢失未提交的回答', '离开面试', {
+      confirmButtonText: '离开面试',
+      cancelButtonText: '继续面试',
+    })
+  } catch {
+    return false
+  }
+})
 
 // 面试官不出声，说话段只是动画。时长按一般阅读速度估：每字 0.22 秒，最短 2.5 秒，最长 15 秒
 function speak(text) {
@@ -168,7 +195,12 @@ function onKeydown(e) {
 function onInput(value) {
   voiceError.value = ''
   sendError.value = null
-  if (!value.trim()) voice.value = null
+  if (value.trim()) {
+    clearTimeout(speakTimer)
+    speaking.value = false
+  } else {
+    voice.value = null
+  }
 }
 
 function onVoiceResult(result) {
@@ -191,7 +223,11 @@ function onVoiceError(message) {
 
 function onVoiceBusy(busy) {
   recording.value = busy
-  if (busy) voiceError.value = ''
+  if (busy) {
+    clearTimeout(speakTimer)
+    speaking.value = false
+    voiceError.value = ''
+  }
 }
 </script>
 
@@ -220,7 +256,7 @@ function onVoiceBusy(busy) {
         <el-input v-model="input" type="textarea" :autosize="{ minRows: 3, maxRows: 8 }" resize="none" :disabled="sending || finishing"
                   aria-label="回答" placeholder="Ctrl + Enter 发送" @keydown="onKeydown" @input="onInput" />
         <div class="actions">
-          <VoiceInput :disabled="sending || speaking || finishing" :duration="voice?.duration_sec" @result="onVoiceResult" @error="onVoiceError"
+          <VoiceInput :disabled="sending || finishing" :duration="voice?.duration_sec" @result="onVoiceResult" @error="onVoiceError"
                       @busy="onVoiceBusy" />
           <el-button v-show="!recording" type="primary" :loading="sending" :disabled="!canSend" @click="send">
             {{ sendError?.retryAnswer ? '重试' : '发送' }}
