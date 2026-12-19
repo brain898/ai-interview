@@ -27,17 +27,14 @@ def _report_lock(session_id: str) -> threading.Lock:
 
 
 def _session_snapshot(session_id: str) -> dict | None:
-    data = store.load_session(session_id)
-    if data is not None:
-        return data
-    # 测试或持久化暂时失败时，仍可以从内存里的当前会话生成报告。
+    # 内存里的当前会话是最新状态；数据库保存失败时它可能比 SQLite 更新。
     from .. import main
 
     session = getattr(main, "SESSIONS", {}).get(session_id)
-    if session is None:
-        return None
-    with session.lock:
-        return session.snapshot()
+    if session is not None:
+        with session.lock:
+            return session.snapshot()
+    return store.load_session(session_id)
 
 
 @router.post("/interviews/{session_id}/report")

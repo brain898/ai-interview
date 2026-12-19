@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -20,6 +21,24 @@ SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "接口样例"
 
 def _sample(name: str) -> dict:
     return json.loads((SAMPLES / name).read_text(encoding="utf-8"))
+
+
+def test_session_snapshot_prefers_memory_over_stale_database(monkeypatch):
+    class MemorySession:
+        def __init__(self):
+            self.lock = threading.Lock()
+
+        def snapshot(self):
+            return {"session_id": "s_memory", "finished": True, "source": "memory"}
+
+    monkeypatch.setattr(main, "SESSIONS", {"s_memory": MemorySession()})
+    monkeypatch.setattr(store, "load_session", lambda _: {
+        "session_id": "s_memory",
+        "finished": False,
+        "source": "database",
+    })
+
+    assert routes._session_snapshot("s_memory")["source"] == "memory"
 
 
 def test_count_sessions_ignores_unfinished(tmp_path, monkeypatch):

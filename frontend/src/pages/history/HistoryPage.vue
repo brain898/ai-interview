@@ -1,6 +1,6 @@
 <script setup>
 // 历史记录（项旭）。展示已结束的面试；报告未生成时，点击进入报告页会自动生成。
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { reportApi } from '../../api/report'
 import { interviewApi } from '../../api/interview'
@@ -14,23 +14,34 @@ const loading = ref(true)
 const loadError = ref('')
 const rows = ref([])
 const positions = ref([])
+const filterPosition = ref('')
+const emptyText = computed(() => (
+  filterPosition.value ? '这个岗位还没有面试记录' : '还没有面试记录'
+))
+let requestSeq = 0
 
 onMounted(load)
 
 async function load() {
+  const seq = ++requestSeq
   loading.value = true
   loadError.value = ''
   try {
     const [history, positionList] = await Promise.all([
-      reportApi.history({ userId: getUserId() }),
+      reportApi.history({
+        userId: getUserId(),
+        position: filterPosition.value || undefined,
+      }),
       interviewApi.positions().catch(() => []),
     ])
+    if (seq !== requestSeq) return
     rows.value = Array.isArray(history) ? history : []
     positions.value = Array.isArray(positionList) ? positionList : []
   } catch (error) {
+    if (seq !== requestSeq) return
     loadError.value = error.message
   } finally {
-    loading.value = false
+    if (seq === requestSeq) loading.value = false
   }
 }
 
@@ -62,9 +73,17 @@ function open(row) {
   <section class="history" aria-label="历史记录">
     <PageHeader title="历史记录" />
 
+    <div v-if="positions.length" class="toolbar">
+      <el-select v-model="filterPosition" placeholder="全部岗位" class="position-filter"
+                 :loading="loading" @change="load">
+        <el-option label="全部岗位" value="" />
+        <el-option v-for="item in positions" :key="item.id" :label="item.name" :value="item.id" />
+      </el-select>
+    </div>
+
     <el-skeleton v-if="loading" :rows="5" animated role="status" aria-label="正在加载历史记录" />
     <ErrorBlock v-else-if="loadError" :message="loadError" @retry="load" />
-    <EmptyState v-else-if="!rows.length" description="还没有面试记录"
+    <EmptyState v-else-if="!rows.length" :description="emptyText"
                 action="开始面试" @action="router.push('/')" />
 
     <div v-else class="table-wrap">
@@ -91,6 +110,13 @@ function open(row) {
   flex-direction: column;
   gap: var(--space-3);
 }
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+.position-filter {
+  width: 200px;
+}
 .table-wrap {
   overflow-x: auto;
   background: var(--paper);
@@ -106,5 +132,13 @@ function open(row) {
 .history-table :deep(.cell) {
   padding: 0 var(--space-1);
   overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .toolbar {
+    justify-content: stretch;
+  }
+  .position-filter {
+    width: 100%;
+  }
 }
 </style>
