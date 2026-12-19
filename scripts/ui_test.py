@@ -19,14 +19,27 @@ def run(browser, position, width):
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
 
+    button("粘贴文本").click()
+    resume = page.get_by_role("dialog", name="准备简历")
+    expect(resume.get_by_placeholder("粘贴简历正文")).to_be_visible()
+    resume.get_by_role("tab", name="编辑事实").click()
+    expect(button("确认使用")).to_be_visible()
+    button("取消").click()
+    expect(resume).to_be_hidden()
     button("开始面试").click()
     box = page.locator("textarea")
     expect(box).to_be_visible(timeout=65000)
     record_url = URL + "/api/interviews/" + page.url.split("/")[-1]
-    # 从选岗页找回原场次，不能为“继续”新建一场。
+    # 侧栏直达和选岗页续面必须进入同一场，不能重复创建。
     original_url = page.url
+    page.get_by_role("menuitem", name="题库浏览").click()
+    expect(page).to_have_url(URL + "/questions")
     page.get_by_role("menuitem", name="模拟面试").click()
-    button(f"继续上次的 {position} 面试").click()
+    expect(page).to_have_url(original_url)
+    expect(box).to_be_visible()
+    page.goto(URL)
+    expect(page.get_by_role("button", name="继续")).to_have_count(1)
+    button("继续面试").click()
     expect(page).to_have_url(original_url)
     expect(box).to_be_visible()
     page.set_viewport_size({"width": 690, "height": 398})
@@ -98,7 +111,9 @@ def run(browser, position, width):
         expect(box).to_be_enabled()
     expect(button("生成报告")).to_be_visible()
     record = page.request.get(record_url).json()
-    assert record["finished"] and len(record["questions"]) == 8
+    assert record["finished"]
+    stages = [q["stage"] for q in record["questions"]]
+    assert stages == ["project", "scene", "behavior"] + ["tech"] * 4, stages
     assert all(t["input_type"] == "text" for t in record["turns"][3::2])
     if poster:
         expect(page.locator(".tag")).to_have_text("已结束")
@@ -107,6 +122,13 @@ def run(browser, position, width):
     button("生成报告").click()
     page.wait_for_url("**/report/*")
     expect(page.locator(".summary .total")).to_be_visible(timeout=65000)
+    page.locator(".questions .question-title").first.click()
+    button("重新作答").first.click()
+    expect(page.get_by_role("dialog", name="重新作答").locator("textarea")).to_be_visible()
+    page.keyboard.press("Escape")
+    page.goto(URL)
+    expect(button("开始面试")).to_be_visible()
+    expect(button("继续面试")).to_have_count(0)
     assert not errors, errors
     print(position, width, "通过，回答轮数", len(record["turns"]) // 2)
     page.close()
