@@ -4,6 +4,7 @@
 // 不显示环节进度条，环节切换由面试官的话自然带出，保持沉浸感。
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessageBox } from 'element-plus'
 import { interviewApi } from '../../api/interview'
 import PageHeader from '../../components/common/PageHeader.vue'
 import EmptyState from '../../components/common/EmptyState.vue'
@@ -22,7 +23,8 @@ const finished = ref(false)
 
 const input = ref('')
 const sending = ref(false)
-const sendError = ref('')
+const finishing = ref(false)
+const sendError = ref(null)
 const voiceError = ref('')
 const recording = ref(false)
 const voice = ref(null)          // 本轮累计识别结果，学生清空输入框后作废
@@ -31,7 +33,7 @@ const speaking = ref(false)       // 头像是否播说话段
 let speakTimer = null
 let pendingSync = null
 
-const canSend = computed(() => input.value.trim() && !recording.value && !sending.value && !finished.value)
+const canSend = computed(() => input.value.trim() && !recording.value && !sending.value && !finishing.value && !finished.value)
 
 onMounted(load)
 onBeforeUnmount(() => clearTimeout(speakTimer))
@@ -99,7 +101,7 @@ async function send() {
   messages.value.push({ role: 'student', text })
   input.value = ''
   sending.value = true
-  sendError.value = ''
+  sendError.value = null
   scrollDown()
   try {
     const r = await interviewApi.answer(props.sessionId, answer)
@@ -119,11 +121,40 @@ async function send() {
       loadError.value = { status: 404, message: e.message }
     } else {
       input.value = text
-      sendError.value = e.message
+      sendError.value = { message: e.message, retryAnswer: true }
     }
   } finally {
     sending.value = false
     scrollDown()
+  }
+}
+
+function openReport() {
+  return router.push({ name: 'report', params: { sessionId: props.sessionId } })
+}
+
+async function finishInterview() {
+  try {
+    await ElMessageBox.confirm('将按已回答的题目生成报告', '结束面试', {
+      confirmButtonText: '结束面试',
+      cancelButtonText: '继续面试',
+    })
+  } catch {
+    return
+  }
+  finishing.value = true
+  sendError.value = null
+  voiceError.value = ''
+  try {
+    const { message } = await interviewApi.finish(props.sessionId)
+    messages.value.push({ role: 'interviewer', text: message.text })
+    finished.value = true
+    speak(message.text)
+    await openReport()
+  } catch (e) {
+    sendError.value = { message: e.message }
+  } finally {
+    finishing.value = false
   }
 }
 
@@ -136,7 +167,7 @@ function onKeydown(e) {
 
 function onInput(value) {
   voiceError.value = ''
-  sendError.value = ''
+  sendError.value = null
   if (!value.trim()) voice.value = null
 }
 
@@ -151,7 +182,7 @@ function onVoiceResult(result) {
   } : result
   input.value = input.value.trim() ? input.value.trimEnd() + '\n' + result.text : result.text
   voiceError.value = ''
-  sendError.value = ''
+  sendError.value = null
 }
 
 function onVoiceError(message) {
@@ -173,7 +204,10 @@ function onVoiceBusy(busy) {
     <ErrorBlock v-else-if="loadError" :message="loadError.message" @retry="load" />
 
     <template v-else>
-      <PageHeader :title="positionName" />
+      <PageHeader :title="positionName">
+        <el-button v-if="!finished" text :disabled="sending || recording" :loading="finishing"
+                   @click="finishInterview">结束面试</el-button>
+      </PageHeader>
       <InterviewerAvatar :session-id="sessionId" :speaking="speaking" :finished="finished" />
 
       <div ref="listEl" class="list" aria-live="polite">
@@ -182,21 +216,20 @@ function onVoiceBusy(busy) {
       </div>
 
       <footer v-if="!finished" class="composer voice-composer">
-        <el-alert v-if="voiceError || sendError" :title="voiceError || sendError" type="error" show-icon :closable="false" />
-        <el-input v-model="input" type="textarea" :autosize="{ minRows: 3, maxRows: 8 }" resize="none" :disabled="sending"
+        <el-alert v-if="voiceError || sendError" :title="voiceError || sendError?.message" type="error" show-icon :closable="false" />
+        <el-input v-model="input" type="textarea" :autosize="{ minRows: 3, maxRows: 8 }" resize="none" :disabled="sending || finishing"
                   aria-label="回答" placeholder="Ctrl + Enter 发送" @keydown="onKeydown" @input="onInput" />
         <div class="actions">
-          <VoiceInput :disabled="sending || speaking" :duration="voice?.duration_sec" @result="onVoiceResult" @error="onVoiceError"
+          <VoiceInput :disabled="sending || speaking || finishing" :duration="voice?.duration_sec" @result="onVoiceResult" @error="onVoiceError"
                       @busy="onVoiceBusy" />
           <el-button v-show="!recording" type="primary" :loading="sending" :disabled="!canSend" @click="send">
-            {{ sendError ? '重试' : '发送' }}
+            {{ sendError?.retryAnswer ? '重试' : '发送' }}
           </el-button>
         </div>
       </footer>
 
       <footer v-else class="actions">
-        <el-button type="primary"
-                   @click="router.push({ name: 'report', params: { sessionId } })">生成报告</el-button>
+        <el-button type="primary" @click="openReport">生成报告</el-button>
       </footer>
     </template>
   </section>

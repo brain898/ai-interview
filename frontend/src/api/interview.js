@@ -29,5 +29,6 @@ export const interviewApi = {
     request('POST', '/api/interviews', { position, pressure, mode: 'mock', user_id: userId }),
   // answer 是一轮回答，格式见接口约定第一节第 3 条
   answer: (sessionId, answer) => request('POST', `/api/interviews/${sessionId}/answer`, answer),
+  finish: (sessionId) => request('POST', `/api/interviews/${sessionId}/finish`),
   record: (sessionId) => request('GET', `/api/interviews/${sessionId}`),
 }
