@@ -37,8 +37,9 @@ def chat(messages: list[dict], *, temperature: float = 0.7, max_tokens: int = 80
 
 
 def _complete(body: dict, base_url: str, api_key: str, timeout: float) -> str:
+    limits = httpx.Timeout(timeout, connect=min(5, timeout))
     try:
-        with httpx.Client(timeout=timeout, trust_env=settings.llm_use_proxy) as client:
+        with httpx.Client(timeout=limits, trust_env=settings.llm_use_proxy) as client:
             r = client.post(
                 base_url.rstrip("/") + "/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},

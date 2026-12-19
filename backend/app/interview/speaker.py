@@ -111,7 +111,7 @@ class LLMSpeaker:
             messages.append({"role": role, "content": turn["text"]})
         messages.append({"role": "user", "content": f"[引擎指令，学生看不到] {guide}"})
         try:
-            text = llm.chat(messages, temperature=0.7, max_tokens=300).strip()
+            text = llm.chat(messages, temperature=0.7, max_tokens=300, timeout=10).strip()
             return text or self.fallback.say(ctx)
         except llm.LLMError as e:
             log.warning("面试官措辞调用失败，改用模板：%s", e)
