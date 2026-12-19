@@ -6,6 +6,7 @@ import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { interviewApi } from '../../api/interview'
+import { clearActiveInterview, setActiveInterview } from '../../activeInterview'
 import PageHeader from '../../components/common/PageHeader.vue'
 import EmptyState from '../../components/common/EmptyState.vue'
 import ErrorBlock from '../../components/common/ErrorBlock.vue'
@@ -32,6 +33,8 @@ const listEl = ref(null)
 const speaking = ref(false)       // 头像是否播说话段
 let speakTimer = null
 let pendingSync = null
+let skipLeaveGuard = false
+let unmounted = false
 
 const canSend = computed(() => input.value.trim() && !recording.value && !sending.value && !finishing.value && !finished.value)
 
@@ -48,11 +51,13 @@ onMounted(() => {
   load()
 })
 onBeforeUnmount(() => {
+  unmounted = true
   clearTimeout(speakTimer)
   window.removeEventListener('beforeunload', onBeforeUnload)
 })
 
 onBeforeRouteLeave(async (to) => {
+  if (skipLeaveGuard) return
   if (to.name === 'report' && to.params.sessionId === props.sessionId) return
   if (!hasUnsubmittedAnswer.value) return
   try {
@@ -81,9 +86,15 @@ async function load() {
       interviewApi.record(props.sessionId),
       interviewApi.positions().catch(() => []),
     ])
+    if (unmounted) return
     positionName.value = positions.find((p) => p.id === record.position)?.name || record.position
     messages.value = record.turns.map((t) => ({ role: t.role, text: t.text }))
     finished.value = record.finished
+    if (record.finished) {
+      clearActiveInterview(props.sessionId)
+    } else {
+      setActiveInterview(props.sessionId, positionName.value)
+    }
     if (pendingSync) {
       if (messages.value[pendingSync.expected_turns]?.text === pendingSync.text) {
         voice.value = null
@@ -95,6 +106,7 @@ async function load() {
     }
   } catch (e) {
     loadError.value = { status: e.status, message: e.message }
+    if (e.status === 404) clearActiveInterview(props.sessionId)
   } finally {
     loading.value = false
   }
@@ -136,6 +148,7 @@ async function send() {
     voice.value = null
     messages.value.push({ role: 'interviewer', text: r.message.text })
     finished.value = r.message.finished
+    if (r.message.finished) clearActiveInterview(props.sessionId)
     speak(r.message.text)
   } catch (e) {
     // 发送失败：撤回刚才那条，把文字放回输入框，学生点「重试」或改了再发
@@ -176,12 +189,31 @@ async function finishInterview() {
     const { message } = await interviewApi.finish(props.sessionId)
     messages.value.push({ role: 'interviewer', text: message.text })
     finished.value = true
+    clearActiveInterview(props.sessionId)
     speak(message.text)
     await openReport()
   } catch (e) {
     sendError.value = { message: e.message }
   } finally {
     finishing.value = false
+  }
+}
+
+async function restartInterview() {
+  try {
+    await ElMessageBox.confirm('当前面试不会生成报告，确定重新选岗？', '重新选岗', {
+      confirmButtonText: '重新选岗',
+      cancelButtonText: '继续面试',
+    })
+  } catch {
+    return
+  }
+  clearActiveInterview(props.sessionId)
+  skipLeaveGuard = true
+  try {
+    await router.push('/')
+  } finally {
+    skipLeaveGuard = false
   }
 }
 
@@ -241,8 +273,12 @@ function onVoiceBusy(busy) {
 
     <template v-else>
       <PageHeader :title="positionName">
-        <el-button v-if="!finished" text :disabled="sending || recording" :loading="finishing"
-                   @click="finishInterview">结束面试</el-button>
+        <div v-if="!finished" class="header-actions">
+          <el-button text :disabled="sending || recording || finishing"
+                     @click="restartInterview">重新选岗</el-button>
+          <el-button text :disabled="sending || recording" :loading="finishing"
+                     @click="finishInterview">结束面试</el-button>
+        </div>
       </PageHeader>
       <InterviewerAvatar :session-id="sessionId" :speaking="speaking" :finished="finished" />
 
@@ -302,6 +338,7 @@ function onVoiceBusy(busy) {
 .msg.student { align-self: flex-end; background: var(--primary); color: var(--el-color-white); }
 .msg.typing { color: var(--muted); }
 .composer { display: flex; flex-direction: column; gap: var(--space-1); }
+.header-actions { display: flex; align-items: center; gap: var(--space-1); }
 .actions { display: flex; justify-content: flex-end; gap: var(--space-1); }
 @media (max-width: 640px) {
   .msg { max-width: 88%; }

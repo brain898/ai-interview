@@ -12,7 +12,7 @@ import pytest
 from app.config import POSITIONS_FILE
 from app.interview.question_bank import QuestionBank
 from app.schemas import (Answer, AsrResult, Chunk, ExpressionStats, InterviewerMessage, Question,
-                         Report, SessionRecord, TurnEvaluation)
+                         Report, ResumeParseResponse, RetryResult, SessionRecord, TurnEvaluation)
 
 SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "接口样例"
 
@@ -30,6 +30,8 @@ def _load(name: str):
     ("report.json", Report),
     ("asr_result.json", AsrResult),
     ("expression_stats.json", ExpressionStats),
+    ("resume_parse.json", ResumeParseResponse),
+    ("retry_result.json", RetryResult),
 ])
 def test_sample_matches_schema(name, model):
     model(**_load(name))

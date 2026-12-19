@@ -112,5 +112,5 @@ def test_bad_model_reply_uses_template(interview, monkeypatch, content):
     monkeypatch.setattr(llm.httpx, "Client", model)
     response = client.post(path + "/answer", json={"text": "我是软件工程专业大二学生，做过一个校园二手交易平台项目。"})
     assert response.status_code == 200
-    assert response.json()["message"]["stage"] == "tech"
+    assert response.json()["message"]["stage"] == "project"
     assert len(client.get(path).json()["turns"]) == 3
