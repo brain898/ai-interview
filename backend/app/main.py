@@ -242,6 +242,24 @@ def answer(session_id: str, ans: Answer):
         return MessageResponse(session_id=session_id, message=message)
 
 
+@app.post("/api/interviews/{session_id}/finish", response_model=MessageResponse)
+def finish_interview(session_id: str):
+    s = _get(session_id)
+    with s.lock:
+        if s.finished:
+            last = next(t for t in reversed(s.turns) if t["role"] == "interviewer")
+            return MessageResponse(session_id=session_id, message=InterviewerMessage(**last, finished=True))
+        try:
+            message = s.finish_early()
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        try:
+            store.save_session(session_id, s.snapshot())
+        except Exception:
+            logging.exception("保存面试记录失败：session_id=%s", session_id)
+        return MessageResponse(session_id=session_id, message=message)
+
+
 @app.get("/api/interviews/{session_id}")
 def get_interview(session_id: str):
     s = SESSIONS.get(session_id)

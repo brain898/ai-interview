@@ -108,7 +108,7 @@ class InterviewSession:
         reason = "打开了压力面" if self.pressure else f"该岗位已练 {self.history_count} 次"
         self.tier_trace.append({"after_question": 0, "tier": self.tier, "reason": reason})
 
-    # ------------------------------------------------------------------ 对外的两个方法
+    # ------------------------------------------------------------------ 对外方法
 
     def start(self) -> InterviewerMessage:
         self.current = SELF_INTRO
@@ -180,6 +180,19 @@ class InterviewSession:
         if d.action == "follow_up_missing":
             rec.asked_points.add(d.follow_up_text)
         return self._emit(d.action, follow_up_text=d.follow_up_text, last_answer=ans.text)
+
+    def finish_early(self) -> InterviewerMessage:
+        if self.finished:
+            raise RuntimeError("面试已经结束")
+        if not any(r.turn_scores for r in self.records):
+            raise ValueError("请至少回答一道面试题后再结束")
+        question_id = self.current.id
+        while self.records and not self.records[-1].turn_scores:
+            self.records.pop()
+        self.finished = True
+        self.current = None
+        self.decisions.append({"question_id": question_id, "action": "end", "reason": "学生提前结束"})
+        return self._emit("end", finished=True)
 
     # ------------------------------------------------------------------ 内部
 
