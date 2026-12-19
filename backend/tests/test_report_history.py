@@ -181,8 +181,6 @@ def test_project_question_matches_message_after_restart_and_in_report(tmp_path, 
         msg = client.post(path + "/answer", json={
             "text": "我是浙江工商大学软件工程专业学生，用 Spring Boot 做了一个校园二手交易平台。",
         }).json()["message"]
-        for _ in range(4):
-            msg = client.post(path + "/answer", json={"text": "不会"}).json()["message"]
         assert msg["stage"] == "project"
         data = store.load_session(sid)
         saved_question = data["questions"][-1]["question"]
@@ -190,7 +188,7 @@ def test_project_question_matches_message_after_restart_and_in_report(tmp_path, 
         main.SESSIONS.clear()
         assert main._get(sid).current.question == saved_question
         while not msg["finished"]:
-            msg = client.post(path + "/answer", json={"text": "不会"}).json()["message"]
+            msg = client.post(path + "/answer", json={"text": "跳过" if msg["stage"] == "project" else "不会"}).json()["message"]
         report = client.post(path + "/report").json()
         project = next(q for q in report["per_question"] if q["question_id"] == data["questions"][-1]["question_id"])
         assert project["question"] == saved_question
@@ -201,7 +199,7 @@ def test_restart_does_not_repeat_bank_follow_up(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "llm_api_key", "")
     monkeypatch.setattr(main, "SESSIONS", {})
 
-    def evaluate(self, question, answer, chunks):
+    def evaluate(self, question, answer, chunks, context=None):
         return TurnEvaluation(question_id=question.id, turn_index=0, scores={}, overall=3.0)
 
     monkeypatch.setattr(main.LLMEvaluator, "evaluate", evaluate)
@@ -209,6 +207,14 @@ def test_restart_does_not_repeat_bank_follow_up(tmp_path, monkeypatch):
         sid = client.post("/api/interviews", json={"position": "java_backend", "pressure": True}).json()["session_id"]
         path = f"/api/interviews/{sid}"
         client.post(path + "/answer", json={"text": "我是软件工程专业学生。"})
+        # 推进到技术考察阶段验证题库预写追问重启去重
+        while main.SESSIONS[sid].stage != "tech":
+            if main.SESSIONS[sid].stage == "project":
+                client.post(path + "/answer", json={"text": "先跳过项目"})
+            else:
+                client.post(path + "/answer", json={"text": "略过"})
+                if main.SESSIONS[sid].stage != "tech":
+                    main.SESSIONS[sid]._advance()
         q = main.SESSIONS[sid].current
         trigger = q.follow_ups[0].trigger[0]
         first = client.post(path + "/answer", json={"text": trigger}).json()["message"]

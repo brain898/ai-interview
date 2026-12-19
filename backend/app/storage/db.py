@@ -46,10 +46,23 @@ def _open() -> sqlite3.Connection:
             total_score INTEGER NOT NULL,
             report_json TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS question_retries (
+            retry_id TEXT PRIMARY KEY,
+            report_id TEXT NOT NULL,
+            session_id TEXT NOT NULL,
+            user_id TEXT NOT NULL,
+            question_id TEXT NOT NULL,
+            turn_index INTEGER NOT NULL,
+            client_request_id TEXT,
+            created_at TEXT NOT NULL,
+            result_json TEXT NOT NULL
+        );
         CREATE INDEX IF NOT EXISTS idx_sessions_user_position
             ON sessions(user_id, position);
         CREATE INDEX IF NOT EXISTS idx_reports_user_position
             ON reports(user_id, position);
+        CREATE INDEX IF NOT EXISTS idx_retries_report
+            ON question_retries(report_id, created_at DESC);
         """
     )
     return conn
@@ -216,3 +229,57 @@ def weak_topics(user_id: str, position: str | None = None) -> list[str]:
             if isinstance(topic, str) and topic:
                 counts[topic] = counts.get(topic, 0) + 1
     return sorted(counts, key=lambda topic: (-counts[topic], topic))
+
+
+def save_retry(result: Any, user_id: str = "anonymous", *, client_request_id: str | None = None) -> None:
+    """单独保存单题重答记录，绝不修改原会话快照或原评估报告。"""
+    data = result.model_dump() if hasattr(result, "model_dump") else dict(result)
+    payload = json.dumps(data, ensure_ascii=False)
+    with _LOCK, _connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO question_retries
+                (retry_id, report_id, session_id, user_id, question_id, turn_index,
+                 client_request_id, created_at, result_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                str(data["retry_id"]),
+                str(data["report_id"]),
+                str(data["session_id"]),
+                (user_id or "anonymous").strip() or "anonymous",
+                str(data["question_id"]),
+                int(data["turn_index"]),
+                client_request_id,
+                str(data["created_at"]),
+                payload,
+            ),
+        )
+
+
+def find_retry_by_request_id(report_id: str, client_request_id: str) -> dict | None:
+    if not client_request_id:
+        return None
+    with _connect() as conn:
+        row = conn.execute(
+            """
+            SELECT result_json FROM question_retries
+            WHERE report_id = ? AND client_request_id = ?
+            LIMIT 1
+            """,
+            (report_id, client_request_id),
+        ).fetchone()
+    return json.loads(row["result_json"]) if row else None
+
+
+def list_retries(report_id: str) -> list[dict]:
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT result_json FROM question_retries
+            WHERE report_id = ?
+            ORDER BY created_at DESC, rowid DESC
+            """,
+            (report_id,),
+        ).fetchall()
+    return [json.loads(row["result_json"]) for row in rows]
