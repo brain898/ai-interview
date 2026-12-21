@@ -326,12 +326,51 @@ def test_unselectable_cards_are_not_sent_to_selector():
         captured.append(messages)
         return {"selection": WAIT}
 
-    no_rubric = Candidate(BANK.by_id["java-tech-001"], None, 0.8)
+    missing_topic = BANK.by_id["java-tech-001"].model_copy(update={"topic": "不存在的考点"})
+    no_rubric = Candidate(missing_topic, None, 0.8)
     selected = select_question([no_rubric, WAIT_CANDIDATE], RUBRICS, INTRO, ask=ask)
 
     assert selected is not None
     payload = json.loads(captured[0][1]["content"])
     assert [card["question_id"] for card in payload["cards"]] == ["java-tech-006"]
+
+
+def test_main_question_uses_bank_points_and_exact_topic_without_manual_mapping():
+    question = BANK.by_id["java-tech-001"]
+    candidate = Candidate(question, None, 0.8)
+    rubrics = [r for r in RUBRICS if r.question_id != question.id]
+    intro = "我负责缓存，使用 HashMap 保存了项目里的临时结果。"
+    choice = {
+        "question_id": question.id, "follow_up_index": None, "point_id": "main",
+        "quote_from": "intro", "student_quote": "使用 HashMap 保存了项目里的临时结果",
+        "question": "你们用的 HashMap 底层结构是什么？",
+    }
+    selected = select_question([candidate], rubrics, intro, ask=ask_returning(choice))
+    assert selected is not None
+    assert selected.question.key_points == question.key_points
+    assert all(c.position == question.position and c.topic == question.topic for c in selected.reference)
+    assert {c.section for c in selected.reference} == {"核心讲解", "常见误区", "优秀回答范例", "打分要点"}
+
+
+def test_unmapped_follow_up_uses_verbatim_topic_scoring_points():
+    question = BANK.by_id["java-tech-001"]
+    rubrics = [r for r in RUBRICS if r.question_id != question.id]
+    intro = "项目用 HashMap 保存了临时结果。"
+    scoring = topic_reference(question.position, question.topic)["打分要点"].text
+    quote = scoring.splitlines()[0].strip().lstrip("-* ").strip()[:40]
+    choice = {
+        "question_id": question.id, "follow_up_index": 0, "point_id": "follow_up",
+        "quote_from": "intro", "student_quote": "项目用 HashMap 保存了临时结果",
+        "question": "你们为什么选择 HashMap？", "scoring_quotes": [quote],
+    }
+    selected = select_question([Candidate(question, 0, 0.8)], rubrics, intro,
+                               ask=ask_returning(choice))
+    assert selected is not None
+    assert selected.question.key_points == [quote]
+    assert quote in scoring
+    choice["scoring_quotes"] = ["知识库中不存在的评分标准"]
+    assert select_question([Candidate(question, 0, 0.8)], rubrics, intro,
+                           ask=ask_returning(choice)) is None
 
 
 @pytest.mark.parametrize("edit", [
@@ -473,12 +512,12 @@ def test_scoped_point_reaches_existing_evaluator():
     ]:
         session = InterviewSession(
             position="java_backend", bank=BANK, evaluator=CaptureEvaluator(),
-            speaker=TemplateSpeaker(), retriever=lambda *args: list(selected.reference), seed=9,
+            speaker=TemplateSpeaker(), seed=9,
         )
         session.start()
         session.stage_index = project_stage
         session.stage_asked = 1
-        session._start_question(selected.question, "project")
+        session._start_question(selected.question, "project", list(selected.reference))
         message = session._emit("ask", question_text=session.current.question)
         session.answer(Answer(text=response))
 

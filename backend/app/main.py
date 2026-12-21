@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from . import llm, rag
+from . import llm
 from .api.questions import create_questions_router
 from .asr.routes import router as asr_router
 from .config import get, settings
@@ -19,8 +19,9 @@ from .interview import rules
 from .interview.engine import InterviewSession, QuestionRecord, SELF_INTRO
 from .interview.question_bank import QuestionBank
 from .interview.speaker import POSITION_NAMES, LLMSpeaker
+from .rag.project_index import ProjectTurnRetriever
 from .rag.routes import router as rag_router
-from .schemas import Answer, InterviewerMessage, Question, TurnEvaluation
+from .schemas import Answer, Chunk, InterviewerMessage, Question, TurnEvaluation
 from .storage import db as store
 
 logging.basicConfig(level=logging.INFO)
@@ -34,6 +35,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
                    allow_methods=["*"], allow_headers=["*"])
 
 BANK = QuestionBank.load()
+PROJECT_TURNS = ProjectTurnRetriever(BANK)
 # 进行中的面试放内存，每轮回答后同步写 SQLite；后端重启后由 _get 从快照恢复。
 SESSIONS: dict[str, InterviewSession] = {}
 QTYPE_NAMES = {"tech": "技术题", "project": "项目深挖模板", "scene": "场景题", "behavior": "行为题"}
@@ -95,8 +97,9 @@ def start_interview(req: StartRequest):
     history_count = store.count_sessions(user_id, req.position)
     weak_topics = store.weak_topics(user_id, req.position)
     s = InterviewSession(position=req.position, bank=BANK, evaluator=LLMEvaluator(BANK.questions),
-                         speaker=LLMSpeaker(), retriever=rag.search, pressure=req.pressure,
-                         history_count=history_count, weak_topics=weak_topics)
+                         speaker=LLMSpeaker(), pressure=req.pressure,
+                         history_count=history_count, weak_topics=weak_topics,
+                         project_retriever=PROJECT_TURNS)
     opening = s.start()
     SESSIONS[s.session_id] = s
     try:
@@ -123,6 +126,14 @@ def _question_for_snapshot(data: dict, records: list[QuestionRecord],
     if not qid:
         return None
     bank_q = BANK.by_id.get(qid)
+    project_state = data.get("project_state") or {}
+    current_card = project_state.get("current_card") or {}
+    if bank_q is not None and current_card.get("question_id") == qid:
+        return bank_q.model_copy(update={
+            "question": current_card.get("spoken_question", bank_q.question),
+            "key_points": list(current_card.get("key_points", [])),
+            "follow_ups": [],
+        })
     if bank_q is None:
         return Question(id=qid, position=data.get("position", ""),
                         type=_STAGE_QTYPES.get(data.get("stage", ""), "behavior"),
@@ -142,9 +153,10 @@ def _resume_session(data: dict) -> InterviewSession:
     user_id = store.get_session_user(session_id) or "anonymous"
     s = InterviewSession(
         position=position, bank=BANK, evaluator=LLMEvaluator(BANK.questions),
-        speaker=LLMSpeaker(), retriever=rag.search, pressure=False,
+        speaker=LLMSpeaker(), pressure=False,
         history_count=store.count_sessions(user_id, position),
         weak_topics=store.weak_topics(user_id, position),
+        project_retriever=PROJECT_TURNS,
     )
     s.session_id = session_id
     s.created_at = data.get("created_at", s.created_at)
@@ -181,6 +193,29 @@ def _resume_session(data: dict) -> InterviewSession:
     if stage == "reverse_qa":
         s.stage_asked = 1
     s.current = _question_for_snapshot(data, s.records, s.project_hooks)
+    if "knowledge_reference" in data:
+        s._knowledge_reference = [Chunk(**item) for item in data["knowledge_reference"]]
+    else:
+        # 旧快照按当前题目恢复精确正文。
+        s._knowledge_reference = s._load_question_reference(s.current, s.stage)
+    project_state = data.get("project_state") or {}
+    if "intro" in project_state:
+        s._self_intro = project_state["intro"]
+    else:
+        # 旧面试快照尚未保存项目状态，从最后一次自我介绍恢复上下文。
+        intro_turn = next((t for t in reversed(s.turns)
+                           if t.get("role") == "student" and t.get("question_id") == "self_intro"), None)
+        intro_evaluation = next((e for e in reversed(s.evaluations) if e.question_id == "self_intro"), None)
+        if intro_turn and intro_evaluation and not intro_evaluation.off_topic:
+            s._self_intro = intro_turn.get("text", "")
+    s._used_project_points = [
+        (str(item[0]), item[1], str(item[2]))
+        for item in project_state.get("used_points", []) if len(item) == 3
+    ]
+    reference = project_state.get("reference")
+    s._project_reference = ([Chunk(**item) for item in reference]
+                            if reference is not None else None)
+    s._current_project_card = project_state.get("current_card")
     current_id = s.current.id if s.current else None
     s._pulled_back = any(d.get("action") == "pull_back" and d.get("question_id") == current_id
                          for d in s.decisions)

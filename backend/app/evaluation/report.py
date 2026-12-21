@@ -81,6 +81,9 @@ def _question_texts(record: SessionRecord, meta: dict[str, dict]) -> dict[str, s
     for q in record.questions:
         bank = meta.get(q.question_id)
         text = bank.get("question", "") if bank else ""
+        if q.stage == "project" and bank and bank.get("type") != "project":
+            # 项目题卡经过改写，报告使用实际问出的句子。
+            text = ""
         if text and "{project}" in text:
             name = names[project_index % len(names)] if names else "你做过的一个项目"
             project_index += 1
