@@ -111,6 +111,9 @@ def _question_texts(record: SessionRecord, meta: dict[str, dict]) -> dict[str, s
             if "{project}" in text:
                 project_index += 1
             continue
+        if q.stage == "project" and bank and bank.get("type") != "project":
+            # 旧快照没有保存实际问句时，项目题卡从对话记录里回收问句。
+            text = ""
         if text and "{project}" in text:
             name = names[project_index % len(names)] if names else "你做过的一个项目"
             project_index += 1

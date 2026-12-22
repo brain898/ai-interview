@@ -7,13 +7,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app import llm, main, rag
+from app import llm, main
 from app.config import settings
 from app.evaluation.placeholder import KeywordEvaluator
 from app.evaluation.report import build_report, load_weights
 from app.interview.engine import InterviewSession
 from app.interview.question_bank import QuestionBank
 from app.interview.speaker import TemplateSpeaker
+from app.rag.knowledge import TOPIC_SECTIONS, read_topic
 from app.schemas import Answer, SessionRecord
 
 BANK = QuestionBank.load()
@@ -33,42 +34,58 @@ class CaptureEvaluator:
         return self._real.evaluate(question, answer, chunks)
 
 
-def new_session(retriever, evaluator=None) -> InterviewSession:
+def new_session(reader=read_topic, evaluator=None) -> InterviewSession:
     return InterviewSession(position="java_backend", bank=BANK, evaluator=evaluator or CaptureEvaluator(),
-                            speaker=TemplateSpeaker(), retriever=retriever, seed=1)
+                            speaker=TemplateSpeaker(), knowledge_reader=reader, seed=1)
 
 
-def test_tech_answer_gets_same_topic_chunks_first():
-    s = new_session(rag.search)
+def test_question_locks_exact_topic_before_answer():
+    reads = []
+
+    def reader(position, topic):
+        reads.append((position, topic))
+        return read_topic(position, topic)
+
+    s = new_session(reader)
     s.start()
+    assert reads == []
     s.answer(Answer(text=INTRO))
     while s.stage != "tech":
         s.answer(Answer(text="跳过" if s.stage == "project" else "不会"))
     question = s.current
     assert question.type == "tech"
-    s.answer(Answer(text="我不太确定，大概和缓存有关。"))
+    # 新流程会先经过场景延伸等阶段；技术题选题时读到的正文应是最后一次读取。
+    assert reads[-1] == (question.position, question.topic)
+    locked = s._retrieve()
+    s.answer(Answer(text="我不太确定，大概和另一个考点有关。"))
 
     _, chunks = s.evaluator.calls[-1]
-    assert chunks and chunks[0].topic == question.topic
-    assert all(c.position == "java_backend" for c in chunks)
+    assert chunks == locked
+    assert [c.section for c in chunks] == list(TOPIC_SECTIONS)
+    assert all(c.position == question.position and c.topic == question.topic for c in chunks)
     student = next(t for t in reversed(s.turns) if t["role"] == "student")
     assert student["references"] == [c.chunk_id for c in chunks]
 
 
-def test_query_contains_topic_question_and_answer():
-    queries = []
-    s = new_session(lambda query, position, top_k: queries.append((query, position, top_k)) or [])
+def test_scene_uses_exact_topic_and_followups_reuse_the_reference():
+    reads = []
+
+    def reader(position, topic):
+        reads.append((position, topic))
+        return read_topic(position, topic)
+
+    s = new_session(reader)
     s.start()
-    s.answer(Answer(text=INTRO))
-    question = s.current
-    s.answer(Answer(text="用数组加链表"))
-    query, position, top_k = queries[-1]
-    assert question.topic in query and question.question in query and "用数组加链表" in query
-    assert position == "java_backend" and top_k > 0
+    question = BANK.by_id["java-scene-003"]
+    s._start_question(question, "scene")
+    assert reads == [(question.position, question.topic)]
+    assert all(c.topic == question.topic for c in s._retrieve())
+    assert s._retrieve() == s._retrieve()
+    assert len(reads) == 1
 
 
 def test_self_intro_and_behavior_are_not_retrieved():
-    s = new_session(rag.search)
+    s = new_session()
     msg = s.start()
     msg = s.answer(Answer(text=INTRO))
     guard = 0
@@ -83,7 +100,7 @@ def test_self_intro_and_behavior_are_not_retrieved():
     assert any(chunks for q, chunks in calls if q.type in ("tech", "scene"))
 
 
-def test_retriever_failure_does_not_break_interview():
+def test_reader_failure_does_not_break_interview():
     def broken(*args):
         raise OSError("知识库目录不可读")
 
@@ -107,7 +124,7 @@ def client(monkeypatch):
 def test_api_interview_records_references(client):
     start = client.post("/api/interviews", json={"position": "web_frontend"})
     sid = start.json()["session_id"]
-    assert main.SESSIONS[sid].retriever is rag.search
+    assert main.SESSIONS[sid].project_retriever is main.PROJECT_TURNS
     path = f"/api/interviews/{sid}"
     assert client.post(path + "/answer", json={"text": INTRO, "input_type": "text"}).status_code == 200
     assert client.post(path + "/answer", json={"text": "浏览器会先查缓存", "input_type": "text"}).status_code == 200

@@ -8,6 +8,8 @@
              -> 规则决策（项目深挖状态机 / 通用追问策略）
              -> 面试官措辞（按所选风格：练习 / 标准 / 压力）-> 返回给前端
 
+题库、评估器、措辞器、知识库检索器和项目题卡检索器都通过构造参数传入，单测可替换。
+项目环节先尝试题卡检索；没有命中时退回 `project_dive` 生成的项目深挖问题。
 兼容旧快照（schema_version = 1）：沿用旧阶段顺序恢复，不套用新下标。
 """
 from __future__ import annotations
@@ -22,6 +24,8 @@ from threading import Lock
 from typing import Callable, Protocol
 
 from ..asr import analyze_expression
+from ..rag.knowledge import TOPIC_SECTIONS, read_topic
+from ..rag.project_questions import ContextTurn, SelectedQuestion
 from ..schemas import (
     Answer,
     Chunk,
@@ -47,8 +51,11 @@ from .project_dive import (
 )
 from .projects import extract_project_hooks
 from .question_bank import QuestionBank
-from .speaker import SpeakContext
+from .speaker import SpeakContext, TemplateSpeaker
 from .tech_selector import pick_tech_question
+
+logger = logging.getLogger(__name__)
+log = logger
 
 
 class Evaluator(Protocol):
@@ -62,7 +69,8 @@ class Speaker(Protocol):
 
 Retriever = Callable[[str, str, int], list[Chunk]]
 RETRIEVE_TOP_K = 4
-log = logging.getLogger(__name__)
+KnowledgeReader = Callable[[str, str], dict[str, Chunk]]
+ProjectRetriever = Callable[..., SelectedQuestion | Question | None]
 
 SELF_INTRO = Question(
     id="self_intro", position="common", type="behavior", topic="自我介绍",
@@ -102,7 +110,9 @@ def _call_evaluator(evaluator: Evaluator, question: Question, answer: Answer,
     try:
         sig = inspect.signature(fn)
         params = sig.parameters
-        accepts_ctx = "context" in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+        accepts_ctx = "context" in params or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+        )
     except (TypeError, ValueError):
         accepts_ctx = True
     if accepts_ctx:
@@ -116,6 +126,8 @@ class InterviewSession:
     bank: QuestionBank
     evaluator: Evaluator
     speaker: Speaker
+    knowledge_reader: KnowledgeReader = read_topic
+    project_retriever: ProjectRetriever | None = None
     retriever: Retriever | None = None
     history_count: int = 0                 # 同用户同岗位历史完成次数，只影响起始难度，不切换压力面
     pressure: bool = False                 # 旧参数兼容；style 显式传入时优先使用 style
@@ -149,7 +161,13 @@ class InterviewSession:
     _hint_given: bool = False
     _current_project_angle: str = ""
     _intro_text: str = ""
+    _self_intro: str = ""                  # 兼容旧快照与旧的续面逻辑
     _rng: random.Random = field(default_factory=random.Random)
+    _knowledge_reference: list[Chunk] = field(default_factory=list)
+    _project_reference: list[Chunk] | None = None
+    _used_project_points: list[tuple[str, int | None, str]] = field(default_factory=list)
+    _current_project_card: dict | None = None
+    _pending_project_reference: list[Chunk] | None = None
     lock: Lock = field(default_factory=Lock, init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -269,6 +287,7 @@ class InterviewSession:
                                    "reason": f"拉回后仍然跑题，进入{next_label}"})
 
         self._intro_text = ans.text
+        self._self_intro = ans.text
         self.project_hooks = extract_project_hooks(ans.text, ev.keywords)
         if self.schema_version >= 2:
             self.project_state = init_project_state(
@@ -288,7 +307,8 @@ class InterviewSession:
         cleaned = (text or "").strip()
         if not cleaned:
             return False
-        if any(s in cleaned for s in ("跳过", "换个话题", "换下一题", "不想聊这个", "先跳过", "直接下一个", "不用聊项目", "略过")):
+        if any(s in cleaned for s in ("跳过", "换个话题", "换下一题", "不想聊这个", "先跳过",
+                                      "直接下一个", "不用聊项目", "略过")):
             return False
         if self._current_project_angle == "coursework_probe" and state.source == "coursework" and not state.selected_project:
             if is_no_experience_answer(cleaned):
@@ -495,11 +515,41 @@ class InterviewSession:
             turn_index=len(self.evaluations) + 1,
         )
 
-    def _retrieve(self, stage: str, answer_text: str, actual_question: str = "") -> list[Chunk]:
-        """按「考点 + 当轮实际问句 + 主问题题干 + 回答」检索岗位知识库，给评估器当参考。
+    def _load_question_reference(self, q: Question | None, stage: str) -> list[Chunk]:
+        """选题时按岗位和考点锁定正文，回答内容不参与读取。"""
+        if q is None or stage not in ("tech", "scene"):
+            return []
+        try:
+            sections = self.knowledge_reader(q.position, q.topic)
+            if any(name not in sections or sections[name].position != q.position
+                   or sections[name].topic != q.topic for name in TOPIC_SECTIONS):
+                logger.warning("考点正文缺失或不匹配：%s/%s", q.position, q.topic)
+                return []
+            return [sections[name] for name in TOPIC_SECTIONS]
+        except Exception:
+            logger.exception("考点正文读取失败：%s/%s", q.position, q.topic)
+            return []
 
-        自我介绍和行为题与岗位技术知识无关，不检索。检索失败只记日志，不打断面试。
+    def _retrieve(self, stage: str | None = None, answer_text: str = "",
+                  actual_question: str = "") -> list[Chunk]:
+        """返回本轮评分参考。
+
+        - 不传 stage 时沿用旧调用方式，返回当前锁定的正文或项目题卡依据。
+        - 技术题、场景题使用选题时按岗位和考点锁定的四节正文，不让回答内容改变评分依据。
+        - 项目题卡选中时使用题卡评分依据；项目深挖未命中题卡时退回知识库检索。
+        - 自我介绍、行为题不检索；检索失败只记日志，不打断面试。
         """
+        if stage is None:
+            if self._project_reference is not None:
+                return list(self._project_reference)
+            return list(self._knowledge_reference)
+
+        if stage in ("tech", "scene"):
+            return list(self._knowledge_reference)
+
+        if self._project_reference is not None:
+            return list(self._project_reference)
+
         if self.retriever is None or stage in ("self_intro", "behavior") or self.current is None:
             return []
         q = self.current
@@ -513,7 +563,7 @@ class InterviewSession:
         try:
             chunks = list(self.retriever(query, self.position, RETRIEVE_TOP_K))
         except Exception as exc:
-            log.warning("知识库检索失败，本轮不带参考：%s", type(exc).__name__)
+            logger.warning("知识库检索失败，本轮不带参考：%s", type(exc).__name__)
             return []
         return sorted(chunks, key=lambda c: c.topic != q.topic)
 
@@ -571,6 +621,12 @@ class InterviewSession:
         if not qtype:
             return None, "", ""
         lo, hi = rules.difficulty_range(self.difficulty)
+
+        # 项目环节先问题卡，命中就用题卡的问句和评分依据；未命中走 main 的 project_dive。
+        if stage_name == "project":
+            card_q, card_source, card_reason = self._pick_project_card()
+            if card_q is not None:
+                return card_q, card_source, card_reason
 
         # 旧版快照恢复时沿用旧抽题方式
         if self.schema_version < 2:
@@ -649,7 +705,8 @@ class InterviewSession:
         })
         return q, source, reason_map.get(state.source, "项目深挖主问")
 
-    def _start_question(self, q: Question, stage: str, *,
+    def _start_question(self, q: Question, stage: str,
+                        reference: list[Chunk] | None = None, *,
                         selection_source: str = "", selection_reason: str = ""):
         self._asked.add(q.id)
         if "{project}" in q.question:
@@ -660,6 +717,15 @@ class InterviewSession:
         self.current = q
         self._pulled_back = False
         self._hint_given = False
+        self._knowledge_reference = self._load_question_reference(q, stage)
+        if reference is not None:
+            self._project_reference = list(reference)
+        elif stage == "project" and self._pending_project_reference is not None:
+            self._project_reference = list(self._pending_project_reference)
+        else:
+            self._project_reference = None
+            self._current_project_card = None
+        self._pending_project_reference = None
         self.records.append(QuestionRecord(
             question_id=q.id,
             stage=stage,
@@ -675,6 +741,70 @@ class InterviewSession:
                 "reason": f"[{selection_source}] {selection_reason}",
             })
 
+    def _project_context(self) -> tuple[tuple[ContextTurn, ...], str]:
+        """取项目环节的最近回答和更早对话；进入项目环节前两者都为空。"""
+        start = next((index for index, turn in enumerate(self.turns)
+                      if turn["role"] == "interviewer" and turn.get("stage") == "project"), None)
+        if start is None:
+            return (), ""
+        last_student = next((index for index in range(len(self.turns) - 1, start, -1)
+                             if self.turns[index]["role"] == "student"), None)
+        if last_student is None:
+            return (), ""
+        history = tuple(
+            ContextTurn("interviewer" if turn["role"] == "interviewer" else "student", turn["text"])
+            for turn in self.turns[start:last_student]
+        )
+        return history[-6:], self.turns[last_student]["text"]
+
+    def _pick_project_card(self) -> tuple[Question | None, str, str]:
+        """项目题卡优先：命中 SelectedQuestion 时使用题卡问句和评分依据。
+
+        未命中（没有题卡、题卡检索返回模板或运行失败）时返回 None，由
+        `_pick_for_stage` 退回 main 的 project_dive 新流程。
+        """
+        self._pending_project_reference = None
+        if self.project_retriever is None:
+            return None, "", ""
+        history, recent = self._project_context()
+        used = sum(1 for record in self.records if record.stage == "project")
+        hooks = self.project_hooks
+        project = hooks[used % len(hooks)] if hooks else "你做过的一个项目"
+        lo, hi = rules.difficulty_range(self.difficulty)
+        try:
+            result = self.project_retriever(
+                position=self.position,
+                intro=self._intro_text or self._self_intro,
+                recent=recent,
+                project=project,
+                exclude=set(self._asked),
+                difficulty=(lo, hi),
+                history=history,
+                used_points=tuple(self._used_project_points),
+                rng=self._rng,
+            )
+        except Exception:
+            logger.exception("项目题卡检索失败，改用新项目深挖流程：position=%s", self.position)
+            return None, "", ""
+        if not isinstance(result, SelectedQuestion):
+            return None, "", ""
+        if result.question.id in self._asked:
+            logger.warning("题卡返回已经问过的题目，改用新项目深挖流程：%s", result.question.id)
+            return None, "", ""
+        self._used_project_points.append(
+            (result.question.id, result.rubric.follow_up_index, result.rubric.point_id)
+        )
+        reason = (f"题卡命中评分范围「{result.rubric.point_id}」"
+                  f"（{result.rubric.original}），学生原话引用自{result.quote_from}")
+        self.decisions.append({
+            "question_id": result.question.id,
+            "action": "project_card",
+            "reason": reason,
+        })
+        self._current_project_card = result.record()
+        self._pending_project_reference = list(result.reference)
+        return result.question, "project_card", reason
+
     def _emit(self, action: str, *, finished: bool = False, **ctx_kwargs) -> InterviewerMessage:
         ctx = SpeakContext(
             action=action,
@@ -685,7 +815,11 @@ class InterviewSession:
             history=self.turns[-6:],
             **ctx_kwargs,
         )
-        text = self.speaker.say(ctx)
+        if self._current_project_card is not None and action in ("ask", "next_stage", "pull_back"):
+            # 项目题卡已由选题模型改写，保持问句与本轮评分范围一致。
+            text = TemplateSpeaker().say(ctx)
+        else:
+            text = self.speaker.say(ctx)
         msg = InterviewerMessage(
             text=text,
             stage=self.stage,
@@ -735,4 +869,12 @@ class InterviewSession:
             } for r in self.records],
             "tier_trace": self.tier_trace.copy(),
             "decisions": self.decisions.copy(),
+            "knowledge_reference": [chunk.model_dump() for chunk in self._knowledge_reference],
+            "project_card_state": {
+                "intro": self._intro_text or self._self_intro,
+                "used_points": [list(point) for point in self._used_project_points],
+                "reference": ([chunk.model_dump() for chunk in self._project_reference]
+                              if self._project_reference is not None else None),
+                "current_card": self._current_project_card,
+            },
         }

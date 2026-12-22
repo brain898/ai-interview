@@ -7,7 +7,7 @@ import logging
 import random
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import fsum, hypot, isfinite, log1p
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -17,12 +17,13 @@ from .. import llm
 from ..config import KNOWLEDGE_BASE_DIR, get
 from ..interview.question_bank import QuestionBank
 from ..schemas import Chunk, Question
-from . import KNOWLEDGE_DIR, _position_ids, _sections, _terms
+from . import KNOWLEDGE_DIR, _position_ids, _terms
+from .knowledge import TOPIC_SECTIONS, read_topic
 
 MODEL = get("RAG_EMBED_MODEL", "BAAI/bge-m3")
 DIMENSION = 1024
 RUBRIC_FILE = KNOWLEDGE_BASE_DIR / "project_follow_up_rubrics.json"
-REFERENCE_SECTIONS = ("核心讲解", "常见误区", "优秀回答范例")
+REFERENCE_SECTIONS = TOPIC_SECTIONS
 BM25_K1 = 1.2
 BM25_B = 0.75
 BM25_RERANK_DEPTH = 20
@@ -292,22 +293,10 @@ class QuestionIndex:
 
 def topic_reference(position: str, topic: str, root: Path = KNOWLEDGE_DIR) -> dict[str, Chunk]:
     """按岗位和二级标题严格等值查找，章节来自同一个文件。"""
-    if position not in _position_ids():
-        return {}
-    matches: dict[str, Chunk] = {}
-    matched_source: str | None = None
-    for path in sorted((root / position).glob("*.md")):
-        for name, section, body in _sections(path.read_text(encoding="utf-8")):
-            if name != topic:
-                continue
-            source = f"knowledge_base/knowledge/{position}/{path.name}"
-            if (matched_source is not None and source != matched_source) or section in matches:
-                raise ProjectQuestionError(f"考点正文或小节重复：{position}/{topic}/{section}")
-            matched_source = source
-            matches[section] = Chunk(chunk_id=f"{position}/{path.name}#{topic}#{section}",
-                                     position=position, topic=topic, section=section,
-                                     text=body, score=1.0, source=source)
-    return matches
+    try:
+        return read_topic(position, topic, root)
+    except ValueError as exc:
+        raise ProjectQuestionError(str(exc)) from exc
 
 
 def load_rubrics(bank: QuestionBank, path: Path = RUBRIC_FILE) -> list[Rubric]:
@@ -367,6 +356,7 @@ SYSTEM_PROMPT = """你是技术面试官。从提供的候选题卡中选一条�
 将选项的提问范围改写成一条简短自然的项目追问，只问该范围。不提示答案，不编造项目结果。
 如果介绍太泛、提到另一岗、问题已答过、只提到技术名且缺少相关细节、或没有合适的可评分提问，返回 {"selection":null}。
 否则返回 {"selection":{"question_id":"题卡 ID","follow_up_index":0,"point_id":"选项 ID","quote_from":"intro 或 recent","student_quote":"连续原话","question":"实际问句？"}}。
+选项有 scoring_text 时，另在 selection 中返回 scoring_quotes 数组。从该正文逐字摘取 1 至 5 条与实际问句有关的评分要点。只摘取相关部分。
 选主问时 follow_up_index 为 null。仅输出 JSON。"""
 
 
@@ -380,13 +370,30 @@ def select_question(candidates: Sequence[Candidate], rubrics: Sequence[Rubric],
     cards = []
     for hit in candidates:
         q = hit.question
+        options_for_card = [ref for ref in rubrics if ref.question_id == q.id]
+        # 未配置专门映射的主问和追问直接使用该考点的打分正文。
+        mapped = {ref.follow_up_index for ref in options_for_card}
+        if (q.key_points and None not in mapped) or any(i not in mapped for i in range(len(q.follow_ups))):
+            chapters = topic_reference(q.position, q.topic)
+            scoring = chapters.get("打分要点")
+            if scoring is not None:
+                if q.key_points and not any(ref.follow_up_index is None for ref in options_for_card):
+                    options_for_card.append(Rubric(q.id, None, "main", "、".join(q.key_points),
+                                                   q.question, tuple(q.key_points), (scoring,)))
+                for index, follow_up in enumerate(q.follow_ups):
+                    if index not in mapped:
+                        options_for_card.append(Rubric(q.id, index, "follow_up", follow_up.question,
+                                                       follow_up.question, (), (scoring,)))
         options = []
-        for ref in rubrics:
+        for ref in options_for_card:
             key = (q.id, ref.follow_up_index, ref.point_id)
             if q.id != ref.question_id or key in used:
                 continue
             allowed[key] = ref
-            options.append(dict(follow_up_index=ref.follow_up_index, point_id=ref.point_id, focus=ref.focus))
+            option = dict(follow_up_index=ref.follow_up_index, point_id=ref.point_id, focus=ref.focus)
+            if not ref.key_points:
+                option["scoring_text"] = ref.evidence[0].text
+            options.append(option)
         if not options:
             continue
         cards.append(dict(question_id=q.id, topic=q.topic, question=q.question,
@@ -403,7 +410,8 @@ def select_question(candidates: Sequence[Candidate], rubrics: Sequence[Rubric],
                 {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}]
     try:
         data = ask(messages) if ask else llm.chat_json(messages, temperature=0, max_tokens=300, timeout=18)
-    except llm.LLMError:
+    except llm.LLMError as exc:
+        logger.warning("项目选题模型调用失败：%s", type(exc).__name__)
         return None
     if not isinstance(data, dict) or not isinstance(sel := data.get("selection"), dict):
         return None
@@ -425,6 +433,13 @@ def select_question(candidates: Sequence[Candidate], rubrics: Sequence[Rubric],
     rubric = allowed.get((qid, i, point))
     if not rubric or quote not in source:
         return None
+    if not rubric.key_points:
+        quotes = sel.get("scoring_quotes")
+        if (not isinstance(quotes, list) or not 1 <= len(quotes) <= 5
+                or any(not isinstance(part, str) or not 4 <= len(part.strip()) <= 180
+                       or part not in rubric.evidence[0].text for part in quotes)):
+            return None
+        rubric = replace(rubric, key_points=tuple(dict.fromkeys(quotes)))
     q = next(card.question for card in candidates if card.question.id == qid)
     # 使用本轮实际问句和评分要点，并清掉主问自己的追问配置。
     question = q.model_copy(update={"question": spoken.strip(), "key_points": list(rubric.key_points), "follow_ups": []})
@@ -435,7 +450,12 @@ def select_question(candidates: Sequence[Candidate], rubrics: Sequence[Rubric],
         if chapter is None:
             raise ProjectQuestionError(f"评分参考小节不存在：{q.position}/{q.topic}/{section}")
         references.append(chapter)
-    return SelectedQuestion(question, rubric, quote, quote_from, tuple(references) + rubric.evidence)
+    seen = {chunk.chunk_id for chunk in references}
+    for chunk in rubric.evidence:
+        if chunk.chunk_id not in seen:
+            references.append(chunk)
+            seen.add(chunk.chunk_id)
+    return SelectedQuestion(question, rubric, quote, quote_from, tuple(references))
 
 
 def project_query(intro: str, recent: str,
@@ -476,9 +496,12 @@ def next_project_turn(index: QuestionIndex, rubrics: Sequence[Rubric], *,
                 raise ProjectQuestionError("查询向量数量无效")
             candidates = index.search(position, query, mode=mode, exclude=exclude,
                                       query_vector=vectors[0] if vectors else None)
+            logger.info("项目题卡检索完成：岗位=%s，模式=%s，候选数=%d", position, mode, len(candidates))
             selected = select_question(candidates, rubrics, intro, recent, history=history,
                                        used_points=used_points, ask=ask)
             if selected:
+                logger.info("项目题卡选题完成：题目=%s，评分点=%s",
+                            selected.question.id, selected.rubric.point_id)
                 return selected
         except (OSError, ProjectQuestionError) as exc:
             if mode in VECTOR_MODES:
@@ -493,5 +516,6 @@ def next_project_turn(index: QuestionIndex, rubrics: Sequence[Rubric], *,
                 except (OSError, ProjectQuestionError):
                     pass
             # 服务或语料故障时，用项目模板保持会话可继续。
+    logger.info("项目题卡未选中，使用项目模板：岗位=%s", position)
     return project_template(index.bank, position, project=project, exclude=exclude,
                             difficulty=difficulty, rng=rng)

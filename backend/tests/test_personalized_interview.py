@@ -408,7 +408,8 @@ def test_follow_up_evaluation_context_redis_invalidation_regression(monkeypatch)
     m2 = s.answer(Answer(text="缓存失效后可以用互斥锁重建缓存、加随机过期时间防止雪崩，热点数据配合逻辑过期防击穿。"))
     redis_payloads = [p for p in captured_payloads if p["question"]["id"] == q.id]
     assert len(redis_payloads) == 2
-    assert "缓存失效后怎么办" in retrieved_queries[-1]
+    # 技术题与场景题使用选题时按岗位和考点锁定的四节正文，追问轮不再按回答检索。
+    assert retrieved_queries == []
 
     ev2 = s.evaluations[-1]
     assert ev2.off_topic is False

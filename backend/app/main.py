@@ -26,9 +26,11 @@ from .interview.resume import (
     sanitize_profile,
 )
 from .interview.speaker import POSITION_NAMES, LLMSpeaker
+from .rag.project_index import ProjectTurnRetriever
 from .rag.routes import router as rag_router
 from .schemas import (
     Answer,
+    Chunk,
     InterviewerMessage,
     InterviewStyle,
     ProjectState,
@@ -50,6 +52,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
                    allow_methods=["*"], allow_headers=["*"])
 
 BANK = QuestionBank.load()
+PROJECT_TURNS = ProjectTurnRetriever(BANK)
 # 进行中的面试放内存，每轮回答后同步写 SQLite；后端重启后由 _get 从快照恢复。
 SESSIONS: dict[str, InterviewSession] = {}
 QTYPE_NAMES = {"tech": "技术题", "project": "项目深挖模板", "scene": "场景题", "behavior": "行为题"}
@@ -167,6 +170,7 @@ def start_interview(req: StartRequest):
         evaluator=LLMEvaluator(BANK.questions),
         speaker=LLMSpeaker(),
         retriever=rag.search,
+        project_retriever=PROJECT_TURNS,
         style=resolved_style,
         pressure=(resolved_style == "pressure"),
         history_count=history_count,
@@ -231,6 +235,20 @@ def _question_for_snapshot(data: dict, records: list[QuestionRecord],
     saved = next((r for r in records if r.question_id == qid), None)
     saved_question = saved.question if saved else ""
     bank_q = BANK.by_id.get(qid)
+    card_state = data.get("project_card_state")
+    if not isinstance(card_state, dict):
+        legacy_state = data.get("project_state")
+        if isinstance(legacy_state, dict) and any(
+            key in legacy_state for key in ("intro", "used_points", "reference", "current_card")
+        ):
+            card_state = legacy_state
+    current_card = (card_state or {}).get("current_card") or {}
+    if bank_q is not None and current_card.get("question_id") == qid:
+        return bank_q.model_copy(update={
+            "question": current_card.get("spoken_question", bank_q.question),
+            "key_points": list(current_card.get("key_points", [])),
+            "follow_ups": [],
+        })
     if bank_q is None:
         return Question(id=qid, position=data.get("position", ""),
                         type=_STAGE_QTYPES.get(data.get("stage", ""), "behavior"),
@@ -264,6 +282,7 @@ def _resume_session(data: dict) -> InterviewSession:
         evaluator=LLMEvaluator(BANK.questions),
         speaker=LLMSpeaker(),
         retriever=rag.search,
+        project_retriever=PROJECT_TURNS,
         style=restored_style,
         pressure=(restored_style == "pressure"),
         history_count=store.count_sessions(user_id, position),
@@ -286,7 +305,12 @@ def _resume_session(data: dict) -> InterviewSession:
                           if name == data.get("stage")), 0)
 
     proj_raw = data.get("project_state")
-    if isinstance(proj_raw, dict):
+    legacy_card_state = (
+        isinstance(proj_raw, dict)
+        and "selected_project" not in proj_raw
+        and any(key in proj_raw for key in ("intro", "used_points", "reference", "current_card"))
+    )
+    if isinstance(proj_raw, dict) and not legacy_card_state:
         s.project_state = ProjectState(**proj_raw)
         if s.project_state.asked_angles:
             s._current_project_angle = s.project_state.asked_angles[-1]
@@ -339,6 +363,32 @@ def _resume_session(data: dict) -> InterviewSession:
     stage = data.get("stage", "")
     s.stage_asked = 1 if stage in ("self_intro", "reverse_qa") else sum(1 for r in s.records if r.stage == stage)
     s.current = _question_for_snapshot(data, s.records, s.project_hooks, schema_version)
+
+    # 恢复项目题卡状态，兼容旧分支把题卡状态放在 project_state 里的快照。
+    card_state = data.get("project_card_state")
+    if not isinstance(card_state, dict):
+        legacy_state = data.get("project_state")
+        if isinstance(legacy_state, dict) and any(
+            key in legacy_state for key in ("intro", "used_points", "reference", "current_card")
+        ):
+            card_state = legacy_state
+    if isinstance(card_state, dict):
+        s._used_project_points = [
+            (str(item[0]), item[1], str(item[2]))
+            for item in card_state.get("used_points", [])
+            if isinstance(item, (list, tuple)) and len(item) == 3
+        ]
+        reference = card_state.get("reference")
+        s._project_reference = ([Chunk(**item) for item in reference]
+                                if reference is not None else None)
+        s._current_project_card = card_state.get("current_card")
+        if not s._intro_text:
+            s._intro_text = str(card_state.get("intro") or "")
+    if "knowledge_reference" in data:
+        s._knowledge_reference = [Chunk(**item) for item in (data.get("knowledge_reference") or [])]
+    else:
+        s._knowledge_reference = s._load_question_reference(s.current, s.stage)
+    s._self_intro = s._intro_text
     current_id = s.current.id if s.current else None
     s._pulled_back = any(d.get("action") == "pull_back" and d.get("question_id") == current_id
                          for d in s.decisions)
