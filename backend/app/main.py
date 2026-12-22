@@ -5,11 +5,11 @@ import logging
 import math
 import re
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from . import llm
+from . import llm, rag
 from .api.questions import create_questions_router
 from .asr.routes import router as asr_router
 from .config import get, settings
@@ -17,11 +17,28 @@ from .evaluation.evaluator import LLMEvaluator
 from .evaluation.routes import router as report_router
 from .interview import rules
 from .interview.engine import InterviewSession, QuestionRecord, SELF_INTRO
+from .interview.projects import extract_project_hooks
 from .interview.question_bank import QuestionBank
+from .interview.resume import (
+    ResumeValidationError,
+    parse_resume_pdf,
+    parse_resume_text,
+    sanitize_profile,
+)
 from .interview.speaker import POSITION_NAMES, LLMSpeaker
 from .rag.project_index import ProjectTurnRetriever
 from .rag.routes import router as rag_router
-from .schemas import Answer, Chunk, InterviewerMessage, Question, TurnEvaluation
+from .schemas import (
+    Answer,
+    Chunk,
+    InterviewerMessage,
+    InterviewStyle,
+    ProjectState,
+    Question,
+    ResumeParseResponse,
+    ResumeProfile,
+    TurnEvaluation,
+)
 from .storage import db as store
 
 logging.basicConfig(level=logging.INFO)
@@ -66,13 +83,45 @@ def chat(req: ChatRequest):
         raise HTTPException(502, str(e))
 
 
+# ---------------------------------------------------------------- 可选简历解析
+
+@app.post("/api/resume/parse", response_model=ResumeParseResponse)
+async def parse_resume(request: Request):
+    """解析可选简历（PDF 上传或粘贴文本），返回已脱敏的结构化结果。原始文件与原文不落盘。"""
+    content_type = (request.headers.get("content-type") or "").lower()
+    try:
+        if content_type.startswith("application/json"):
+            body = await request.json()
+            if not isinstance(body, dict):
+                raise ResumeValidationError(400, "请求体格式不正确")
+            text = str(body.get("text") or "")
+            position = str(body.get("position") or "")
+            return parse_resume_text(text, source_type="text", position=position)
+
+        form = await request.form()
+        position = str(form.get("position") or "")
+        upload = form.get("file")
+        text_val = form.get("text")
+        if upload is not None and hasattr(upload, "read"):
+            raw_bytes = await upload.read()
+            filename = getattr(upload, "filename", "") or ""
+            return parse_resume_pdf(raw_bytes, filename=filename, position=position)
+        if text_val is not None:
+            return parse_resume_text(str(text_val), source_type="text", position=position)
+        raise ResumeValidationError(400, "请上传 PDF 简历或粘贴简历文本")
+    except ResumeValidationError as exc:
+        raise HTTPException(exc.status_code, exc.message) from exc
+
+
 # ---------------------------------------------------------------- 模拟面试
 
 class StartRequest(BaseModel):
     position: str
     mode: str = "mock"
-    pressure: bool = False
+    style: InterviewStyle | None = None
+    pressure: bool | None = None
     user_id: str = "anonymous"
+    resume_profile: ResumeProfile | None = None
     resume_text: str | None = None
 
 
@@ -92,14 +141,42 @@ def start_interview(req: StartRequest):
         parts = "，".join(f"{QTYPE_NAMES.get(t, t)}有 {have} 道、需要 {need} 道"
                          for t, (have, need) in lacking.items())
         raise HTTPException(409, f"{POSITION_NAMES[req.position]}的题库不够面一场：{parts}")
+
     user_id = (req.user_id or "anonymous").strip() or "anonymous"
-    # 从历史记录读该用户在该岗位练过几次、上次的薄弱考点。
+    resolved_style = rules.resolve_style(style=req.style, pressure=req.pressure)
+
+    # 简历只接受已确认的脱敏事实；兼容旧 resume_text 参数但即时脱敏结构化且不保留原文
+    clean_profile: ResumeProfile | None = None
+    if req.resume_profile is not None:
+        clean_profile = sanitize_profile(req.resume_profile)
+        if not any([
+            clean_profile.education, clean_profile.skills, clean_profile.projects,
+            clean_profile.internships, clean_profile.competitions, clean_profile.other_practices,
+        ]):
+            clean_profile = None
+    elif req.resume_text and req.resume_text.strip():
+        try:
+            clean_profile = parse_resume_text(
+                req.resume_text, source_type="text", position=req.position, use_llm=False
+            ).profile
+        except ResumeValidationError as exc:
+            raise HTTPException(exc.status_code, exc.message) from exc
+
     history_count = store.count_sessions(user_id, req.position)
     weak_topics = store.weak_topics(user_id, req.position)
-    s = InterviewSession(position=req.position, bank=BANK, evaluator=LLMEvaluator(BANK.questions),
-                         speaker=LLMSpeaker(), pressure=req.pressure,
-                         history_count=history_count, weak_topics=weak_topics,
-                         project_retriever=PROJECT_TURNS)
+    s = InterviewSession(
+        position=req.position,
+        bank=BANK,
+        evaluator=LLMEvaluator(BANK.questions),
+        speaker=LLMSpeaker(),
+        retriever=rag.search,
+        project_retriever=PROJECT_TURNS,
+        style=resolved_style,
+        pressure=(resolved_style == "pressure"),
+        history_count=history_count,
+        weak_topics=weak_topics,
+        resume_profile=clean_profile,
+    )
     opening = s.start()
     SESSIONS[s.session_id] = s
     try:
@@ -110,11 +187,41 @@ def start_interview(req: StartRequest):
 
 
 _STAGE_QTYPES = {"tech": "tech", "project": "project", "scene": "scene", "behavior": "behavior"}
+_STAGE_SPECS = {name: (name, qtype, quota) for name, qtype, quota in rules.STAGES}
+_LEGACY_SPECS = {name: (name, qtype, quota) for name, qtype, quota in rules.LEGACY_STAGES}
+
+
+def _stages_for_snapshot(data: dict) -> tuple[int, list[tuple[str, str | None, int]]]:
+    """按快照版本和 stage_order 恢复原有阶段顺序，绝不把旧阶段下标套进新顺序。"""
+    raw_version = data.get("schema_version")
+    stage_order = data.get("stage_order")
+    if isinstance(stage_order, list) and stage_order:
+        specs = _STAGE_SPECS if (raw_version or 2) >= 2 else _LEGACY_SPECS
+        stages = [specs[name] for name in stage_order if name in specs]
+        if stages:
+            return int(raw_version or 2), stages
+    if raw_version and int(raw_version) >= 2:
+        return int(raw_version), list(rules.STAGES)
+    return 1, list(rules.LEGACY_STAGES)
+
+
+def _infer_style_for_snapshot(data: dict) -> str:
+    explicit = data.get("style")
+    if explicit in rules.STYLES:
+        return explicit
+    trace = data.get("tier_trace") or []
+    first_reason = str(trace[0].get("reason", "")) if trace and isinstance(trace[0], dict) else ""
+    if "打开了压力面" in first_reason or "压力面试" in first_reason:
+        return "pressure"
+    if "练习面试" in first_reason:
+        return "practice"
+    # 旧版会话没有 style，非显式压力面统一按标准模式恢复
+    return "standard"
 
 
 def _question_for_snapshot(data: dict, records: list[QuestionRecord],
-                           project_hooks: list[str]) -> Question | None:
-    """从最后一条面试官消息恢复当前题目，项目题要还原已经替换进去的项目名。"""
+                           project_hooks: list[str], schema_version: int) -> Question | None:
+    """从最后一条面试官消息恢复当前题目，项目题要还原已经替换进去的题干与要点。"""
     turns = data.get("turns", [])
     last = next((t for t in reversed(turns) if t.get("role") == "interviewer"), None)
     qid = last.get("question_id") if last else None
@@ -125,9 +232,17 @@ def _question_for_snapshot(data: dict, records: list[QuestionRecord],
                         difficulty=1, question="你有什么想问我的吗？")
     if not qid:
         return None
+    saved = next((r for r in records if r.question_id == qid), None)
+    saved_question = saved.question if saved else ""
     bank_q = BANK.by_id.get(qid)
-    project_state = data.get("project_state") or {}
-    current_card = project_state.get("current_card") or {}
+    card_state = data.get("project_card_state")
+    if not isinstance(card_state, dict):
+        legacy_state = data.get("project_state")
+        if isinstance(legacy_state, dict) and any(
+            key in legacy_state for key in ("intro", "used_points", "reference", "current_card")
+        ):
+            card_state = legacy_state
+    current_card = (card_state or {}).get("current_card") or {}
     if bank_q is not None and current_card.get("question_id") == qid:
         return bank_q.model_copy(update={
             "question": current_card.get("spoken_question", bank_q.question),
@@ -138,12 +253,17 @@ def _question_for_snapshot(data: dict, records: list[QuestionRecord],
         return Question(id=qid, position=data.get("position", ""),
                         type=_STAGE_QTYPES.get(data.get("stage", ""), "behavior"),
                         topic=records[-1].topic if records else "", difficulty=2,
-                        question=(last.get("text") if last else "") or "请继续回答")
-    if "{project}" in bank_q.question:
+                        question=saved_question or last.get("text") or "请继续回答")
+    updates: dict = {}
+    if saved_question:
+        updates["question"] = saved_question
+    elif "{project}" in bank_q.question:
         used = max(0, sum(1 for r in records if r.stage == "project") - 1)
         project = project_hooks[used % len(project_hooks)] if project_hooks else "你做过的一个项目"
-        bank_q = bank_q.model_copy(update={"question": bank_q.question.replace("{project}", project)})
-    return bank_q
+        updates["question"] = bank_q.question.replace("{project}", project)
+    if schema_version >= 2 and data.get("stage") == "project":
+        updates["key_points"] = rules.project_key_points(data["position"], saved.selection_source if saved else "")
+    return bank_q.model_copy(update=updates) if updates else bank_q
 
 
 def _resume_session(data: dict) -> InterviewSession:
@@ -151,74 +271,129 @@ def _resume_session(data: dict) -> InterviewSession:
     session_id = data.get("session_id", "")
     position = data.get("position", "")
     user_id = store.get_session_user(session_id) or "anonymous"
+    schema_version, stages = _stages_for_snapshot(data)
+    restored_style = _infer_style_for_snapshot(data)
+    resume_raw = data.get("resume_profile")
+    resume_profile = ResumeProfile(**resume_raw) if isinstance(resume_raw, dict) else None
+
     s = InterviewSession(
-        position=position, bank=BANK, evaluator=LLMEvaluator(BANK.questions),
-        speaker=LLMSpeaker(), pressure=False,
+        position=position,
+        bank=BANK,
+        evaluator=LLMEvaluator(BANK.questions),
+        speaker=LLMSpeaker(),
+        retriever=rag.search,
+        project_retriever=PROJECT_TURNS,
+        style=restored_style,
+        pressure=(restored_style == "pressure"),
         history_count=store.count_sessions(user_id, position),
         weak_topics=store.weak_topics(user_id, position),
-        project_retriever=PROJECT_TURNS,
+        resume_profile=resume_profile,
+        stages=stages,
+        schema_version=schema_version,
     )
     s.session_id = session_id
     s.created_at = data.get("created_at", s.created_at)
     s.finished = bool(data.get("finished", False))
     s.tier = data.get("tier", s.tier)
+    s.style = restored_style
+    s.difficulty = int(data.get("difficulty") or s.difficulty)
     s.tier_trace = list(data.get("tier_trace", []))
     s.turns = list(data.get("turns", []))
     s.evaluations = [TurnEvaluation(**item) for item in data.get("evaluations", [])]
     s.decisions = list(data.get("decisions", []))
-    s.stage_index = next((i for i, (name, _, _) in enumerate(rules.STAGES)
+    s.stage_index = next((i for i, (name, _, _) in enumerate(s.stages)
                           if name == data.get("stage")), 0)
 
+    proj_raw = data.get("project_state")
+    legacy_card_state = (
+        isinstance(proj_raw, dict)
+        and "selected_project" not in proj_raw
+        and any(key in proj_raw for key in ("intro", "used_points", "reference", "current_card"))
+    )
+    if isinstance(proj_raw, dict) and not legacy_card_state:
+        s.project_state = ProjectState(**proj_raw)
+        if s.project_state.asked_angles:
+            s._current_project_angle = s.project_state.asked_angles[-1]
+
     for item in data.get("questions", []):
-        rec = QuestionRecord(question_id=item["question_id"], stage=item["stage"],
-                             topic=item.get("topic", ""), follow_ups=int(item.get("follow_ups", 0)))
+        rec = QuestionRecord(
+            question_id=item["question_id"],
+            stage=item["stage"],
+            topic=item.get("topic", ""),
+            question=item.get("question", ""),
+            follow_ups=int(item.get("follow_ups", 0)),
+            selection_source=item.get("selection_source", ""),
+            selection_reason=item.get("selection_reason", ""),
+        )
         s.records.append(rec)
+        if rec.stage == "tech" and rec.topic:
+            s._used_tech_topics.add(rec.topic)
+
     for ev in s.evaluations:
         rec = next((r for r in s.records if r.question_id == ev.question_id), None)
         if rec is not None:
             rec.turn_scores.append(ev.overall)
             rec.hit_points.update(ev.hit_points)
-        if ev.question_id == "self_intro":
-            s.project_hooks = list(ev.keywords)
+
+    last_intro = next((t["text"] for t in reversed(s.turns)
+                       if t.get("role") == "student" and t.get("question_id") == "self_intro"), "")
+    s._intro_text = last_intro
+    intro_keywords = next((ev.keywords for ev in reversed(s.evaluations) if ev.question_id == "self_intro"), [])
+    s.project_hooks = extract_project_hooks(last_intro, intro_keywords)
+    if s.project_state and s.project_state.selected_project and s.project_state.selected_project not in s.project_hooks:
+        s.project_hooks.insert(0, s.project_state.selected_project)
 
     for item in s.decisions:
-        if item.get("action") == "follow_up_missing":
+        action = item.get("action")
+        if action == "follow_up_bank":
+            q = BANK.by_id.get(item.get("question_id"))
+            match = re.search(r"回答提到「(.+?)」", item.get("reason", ""))
+            if q and match:
+                used = next((fu.question for fu in q.follow_ups
+                             if match.group(1) in fu.trigger and fu.question not in s._used_follow_ups), None)
+                if used:
+                    s._used_follow_ups.add(used)
+        elif action == "follow_up_missing":
             match = re.search(r"漏了要点「(.+?)」", item.get("reason", ""))
             rec = next((r for r in s.records if r.question_id == item.get("question_id")), None)
             if match and rec is not None:
                 rec.asked_points.add(match.group(1))
+
     s._asked = {r.question_id for r in s.records} | {"self_intro", "reverse_qa"}
     stage = data.get("stage", "")
-    s.stage_asked = 1 if stage == "self_intro" else sum(1 for r in s.records if r.stage == stage)
-    if stage == "reverse_qa":
-        s.stage_asked = 1
-    s.current = _question_for_snapshot(data, s.records, s.project_hooks)
+    s.stage_asked = 1 if stage in ("self_intro", "reverse_qa") else sum(1 for r in s.records if r.stage == stage)
+    s.current = _question_for_snapshot(data, s.records, s.project_hooks, schema_version)
+
+    # 恢复项目题卡状态，兼容旧分支把题卡状态放在 project_state 里的快照。
+    card_state = data.get("project_card_state")
+    if not isinstance(card_state, dict):
+        legacy_state = data.get("project_state")
+        if isinstance(legacy_state, dict) and any(
+            key in legacy_state for key in ("intro", "used_points", "reference", "current_card")
+        ):
+            card_state = legacy_state
+    if isinstance(card_state, dict):
+        s._used_project_points = [
+            (str(item[0]), item[1], str(item[2]))
+            for item in card_state.get("used_points", [])
+            if isinstance(item, (list, tuple)) and len(item) == 3
+        ]
+        reference = card_state.get("reference")
+        s._project_reference = ([Chunk(**item) for item in reference]
+                                if reference is not None else None)
+        s._current_project_card = card_state.get("current_card")
+        if not s._intro_text:
+            s._intro_text = str(card_state.get("intro") or "")
     if "knowledge_reference" in data:
-        s._knowledge_reference = [Chunk(**item) for item in data["knowledge_reference"]]
+        s._knowledge_reference = [Chunk(**item) for item in (data.get("knowledge_reference") or [])]
     else:
-        # 旧快照按当前题目恢复精确正文。
         s._knowledge_reference = s._load_question_reference(s.current, s.stage)
-    project_state = data.get("project_state") or {}
-    if "intro" in project_state:
-        s._self_intro = project_state["intro"]
-    else:
-        # 旧面试快照尚未保存项目状态，从最后一次自我介绍恢复上下文。
-        intro_turn = next((t for t in reversed(s.turns)
-                           if t.get("role") == "student" and t.get("question_id") == "self_intro"), None)
-        intro_evaluation = next((e for e in reversed(s.evaluations) if e.question_id == "self_intro"), None)
-        if intro_turn and intro_evaluation and not intro_evaluation.off_topic:
-            s._self_intro = intro_turn.get("text", "")
-    s._used_project_points = [
-        (str(item[0]), item[1], str(item[2]))
-        for item in project_state.get("used_points", []) if len(item) == 3
-    ]
-    reference = project_state.get("reference")
-    s._project_reference = ([Chunk(**item) for item in reference]
-                            if reference is not None else None)
-    s._current_project_card = project_state.get("current_card")
+    s._self_intro = s._intro_text
     current_id = s.current.id if s.current else None
     s._pulled_back = any(d.get("action") == "pull_back" and d.get("question_id") == current_id
                          for d in s.decisions)
+    s._hint_given = any(d.get("action") == "follow_up_hint" and d.get("question_id") == current_id
+                        for d in s.decisions)
     s.evaluator._turn = len(s.evaluations)
     return s
 
@@ -229,10 +404,9 @@ def _get(session_id: str) -> InterviewSession:
         return s
     data = store.load_session(session_id)
     if data is None:
-        raise HTTPException(404, "找不到这场面试，可能是后端重启过，请重新开始")
+        raise HTTPException(404, "找不到这场面试，请重新开始")
     s = _resume_session(data)
-    SESSIONS[s.session_id] = s
-    return s
+    return SESSIONS.setdefault(s.session_id, s)
 
 
 @app.post("/api/interviews/{session_id}/answer", response_model=MessageResponse)
@@ -247,13 +421,33 @@ def answer(session_id: str, ans: Answer):
         ans.asr.edited = ans.text.strip() != ans.asr.raw_text.strip()
     elif ans.asr is not None or ans.duration_sec is not None:
         raise HTTPException(400, "文字回答请移除录音信息")
-    # 同一场面试串行推进。检查和写入必须在同一把锁内，防止重试答到下一题。
     with s.lock:
         if s.finished:
             raise HTTPException(409, "这场面试已经结束")
         if ans.expected_turns is not None and ans.expected_turns != len(s.turns):
             raise HTTPException(409, "面试已更新，请核对最新问题")
         message = s.answer(ans)
+        try:
+            store.save_session(session_id, s.snapshot())
+        except Exception:
+            logging.exception("保存面试记录失败：session_id=%s", session_id)
+        return MessageResponse(session_id=session_id, message=message)
+
+
+@app.post("/api/interviews/{session_id}/finish", response_model=MessageResponse)
+def finish_interview(session_id: str):
+    s = _get(session_id)
+    with s.lock:
+        if s.finished:
+            last = next(t for t in reversed(s.turns) if t["role"] == "interviewer")
+            return MessageResponse(
+                session_id=session_id,
+                message=InterviewerMessage(**last, style=s.style or "standard", difficulty=s.difficulty, finished=True),
+            )
+        try:
+            message = s.finish_early()
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
         try:
             store.save_session(session_id, s.snapshot())
         except Exception:
@@ -270,4 +464,4 @@ def get_interview(session_id: str):
     data = store.load_session(session_id)
     if data is not None:
         return data
-    raise HTTPException(404, "找不到这场面试，可能是后端重启过，请重新开始")
+    raise HTTPException(404, "找不到这场面试，请重新开始")

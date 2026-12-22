@@ -3,17 +3,21 @@ import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { ChatLineRound, Reading, Clock, Expand, Fold } from '@element-plus/icons-vue'
 import { getUserId } from './userId'
+import { activeInterview } from './activeInterview'
 
 getUserId()
 const route = useRoute()
 const compact = ref(false)
-const navigation = [
-  { path: '/', label: '模拟面试', icon: ChatLineRound },
+const interviewPath = computed(() => (
+  activeInterview.value ? `/interview/${activeInterview.value.sessionId}` : '/'
+))
+const navigation = computed(() => [
+  { path: interviewPath.value, label: '模拟面试', icon: ChatLineRound },
   { path: '/questions', label: '题库浏览', icon: Reading },
   { path: '/history', label: '历史记录', icon: Clock },
-]
+])
 const activePath = computed(() => {
-  if (route.name === 'interview') return '/'
+  if (route.name === 'home' || route.name === 'interview') return interviewPath.value
   if (route.name === 'report') return '/history'
   return route.path
 })
@@ -46,7 +50,7 @@ const activePath = computed(() => {
       </el-button>
     </nav>
 
-    <main>
+    <main :class="{ 'interview-area': route.name === 'interview' }">
       <router-view :key="route.path" />
     </main>
   </div>
@@ -144,5 +148,8 @@ main {
   .brand span { display: none; }
   nav { padding-inline: var(--space-1); }
   .el-menu { gap: 0; }
+}
+@media (max-height: 640px) {
+  .interview-area { padding-block: var(--space-1); }
 }
 </style>

@@ -7,12 +7,20 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 from app import llm
 from app.evaluation.evaluator import LLMEvaluator
 from app.evaluation.placeholder import KeywordEvaluator
-from app.evaluation.report import _clean_comment, build_report, load_weights
-from app.schemas import Answer, Question, SessionRecord
+from app.evaluation.report import (
+    _clean_comment,
+    _fallback_problems,
+    _positive_comment_text,
+    _valid_topics,
+    build_report,
+    load_weights,
+)
+from app.schemas import Answer, Question, SessionRecord, TurnEvaluation
 
 SAMPLES = Path(__file__).resolve().parents[2] / "docs" / "接口样例"
 
@@ -91,6 +99,47 @@ def test_clean_comment_strips_stacked_prefixes():
     assert _clean_comment("[兜底] 占位评估：建议先给结论，再展开要点。") == "建议先给结论，再展开要点。"
 
 
+def test_positive_comment_text_skips_leading_suggestions():
+    assert _positive_comment_text("建议先给结论，再展开要点。") == ""
+    assert _positive_comment_text("能说出要点。建议继续补充作用。") == "能说出要点"
+
+
+def test_positive_comment_text_distinguishes_feedback_from_instructions():
+    assert _positive_comment_text("可以准确区分线程与进程。") == "可以准确区分线程与进程。"
+    assert _positive_comment_text("先给出结论，再用项目解释了缓存失效的原因。")
+    assert _positive_comment_text("可以补充一个项目例子。") == ""
+    assert _positive_comment_text("可以先了解线程调度。") == ""
+    assert _positive_comment_text("先了解线程调度。") == ""
+    assert _positive_comment_text("先给出结论，再补充一个例子。") == ""
+
+
+def test_valid_topics_filter_current_position():
+    meta = {
+        "java": {"position": "java_backend", "type": "tech", "topic": "JVM"},
+        "web": {"position": "web_frontend", "type": "tech", "topic": "跨域"},
+        "scene": {"position": "java_backend", "type": "scene", "topic": "系统设计"},
+        "common": {"position": "common", "type": "tech", "topic": "共用"},
+        "behavior": {"position": "java_backend", "type": "behavior", "topic": "团队协作"},
+    }
+
+    assert _valid_topics(meta, "java_backend") == {"JVM", "系统设计", "共用"}
+
+
+def test_fallback_problem_does_not_mix_gave_up_and_missed_points():
+    evaluation = TurnEvaluation(
+        question_id="q1",
+        turn_index=1,
+        scores={},
+        overall=1.0,
+        missed_points=["要点"],
+        gave_up=True,
+    )
+
+    problems = _fallback_problems(SimpleNamespace(), [(evaluation, SimpleNamespace(text="不会"))])
+
+    assert problems[0].issue == "没有作答，无法体现掌握程度"
+
+
 def test_evaluator_falls_back_when_comment_is_empty(monkeypatch):
     def fake_chat_json(*args, **kwargs):
         return {
@@ -153,7 +202,8 @@ def test_report_uses_llm_summary_when_available(monkeypatch):
     report = build_report(record, load_weights("java_backend"))
 
     assert report.report_id == "r_66a078f2e87e"
-    assert report.total_score == 46
+    # 各维度按题组（主 65% + 追问 35%）先合并再求均，避免重复追问拉偏总分
+    assert report.total_score == 47
     assert report.degraded is False
     assert report.highlights == summary["highlights"]
     assert report.problems[0].quote == "方法区，应该是这样"
@@ -175,7 +225,7 @@ def test_report_falls_back_when_summary_call_fails(monkeypatch):
 
     assert report.degraded is True
     # 汇总失败不影响总分、逐题结果和薄弱考点。
-    assert report.total_score == 46
+    assert report.total_score == 47
     assert len(report.per_question) == 8
     assert report.weak_topics == ["JVM", "Java 基础", "并发", "集合框架", "系统设计"]
     assert report.highlights or report.problems or report.suggestions
@@ -202,6 +252,28 @@ def test_report_fallback_highlights_ignore_weak_comments(monkeypatch):
     assert report.degraded is True
     # 低分题的点评是在说问题，不能原样当成亮点；高分点评只保留建议之前的积极部分。
     assert report.highlights == ["能说出运行时数据区的组成"]
+
+
+def test_report_fallback_adds_suggestion_for_low_score_without_missed_points(monkeypatch):
+    record = _sample_record()
+    for evaluation in record.evaluations:
+        evaluation.missed_points = []
+        evaluation.gave_up = False
+        evaluation.off_topic = False
+        evaluation.overall = 2.0
+    for question in record.questions:
+        question.score = 2.0
+
+    def fail(*args, **kwargs):
+        raise llm.LLMError("汇总接口超时")
+
+    monkeypatch.setattr("app.evaluation.report.llm.chat_json", fail)
+
+    report = build_report(record, load_weights("java_backend"))
+
+    assert report.degraded is True
+    assert report.suggestions
+    assert any("重答" in item.text for item in report.suggestions)
 
 
 def test_report_rejects_invented_quote(monkeypatch):

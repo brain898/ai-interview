@@ -50,9 +50,12 @@ def test_question_locks_exact_topic_before_answer():
     s.start()
     assert reads == []
     s.answer(Answer(text=INTRO))
+    while s.stage != "tech":
+        s.answer(Answer(text="跳过" if s.stage == "project" else "不会"))
     question = s.current
     assert question.type == "tech"
-    assert reads == [(question.position, question.topic)]
+    # 新流程会先经过场景延伸等阶段；技术题选题时读到的正文应是最后一次读取。
+    assert reads[-1] == (question.position, question.topic)
     locked = s._retrieve()
     s.answer(Answer(text="我不太确定，大概和另一个考点有关。"))
 

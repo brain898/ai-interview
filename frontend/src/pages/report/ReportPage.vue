@@ -1,5 +1,5 @@
 <script setup>
-// 评估报告（项旭）。进入页面时生成或读取同一场面试的报告。
+// 评估报告（项旭）。进入页面时生成或读取同一场面试的报告，并加载已保存的单题重答记录。
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import * as echarts from 'echarts/core'
@@ -9,9 +9,11 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { reportApi } from '../../api/report'
 import { interviewApi } from '../../api/interview'
 import { getUserId } from '../../userId'
+import { setActiveInterview } from '../../activeInterview'
 import PageHeader from '../../components/common/PageHeader.vue'
 import EmptyState from '../../components/common/EmptyState.vue'
 import ErrorBlock from '../../components/common/ErrorBlock.vue'
+import RetryDialog from './RetryDialog.vue'
 
 const props = defineProps({ sessionId: { type: String, required: true } })
 const router = useRouter()
@@ -26,6 +28,19 @@ const DIMENSIONS = [
   { key: 'fluency', label: '表达' },
 ]
 
+const STYLE_LABELS = {
+  practice: '练习面试',
+  standard: '标准面试',
+  pressure: '压力面试',
+}
+
+const ALIGNMENT_STATUS = {
+  supported: { label: '有证据支持', type: 'success' },
+  partial: { label: '部分支持', type: 'warning' },
+  needs_clarification: { label: '待澄清差异', type: 'warning' },
+  not_tested: { label: '本场未考察', type: 'info' },
+}
+
 const loading = ref(true)
 const loadError = ref(null)
 const report = ref(null)
@@ -33,6 +48,9 @@ const positionName = ref('')
 const radarEl = ref(null)
 const starting = ref(false)
 const startError = ref('')
+const retries = ref([])
+const retryOpen = ref(false)
+const retryTarget = ref({ questionItem: null, round: null })
 let chart = null
 let chartObserver = null
 let left = false
@@ -40,6 +58,16 @@ let left = false
 const questionMap = computed(() => new Map(
   (report.value?.per_question || []).map((item) => [item.question_id, item]),
 ))
+
+const retriesByRound = computed(() => {
+  const map = new Map()
+  for (const item of retries.value) {
+    const key = `${item.question_id}:${item.turn_index}`
+    if (!map.has(key)) map.set(key, [])
+    map.get(key).push(item)
+  }
+  return map
+})
 
 onMounted(() => {
   window.addEventListener('resize', resizeChart)
@@ -55,6 +83,7 @@ onBeforeUnmount(() => {
 async function load() {
   disposeChart()
   report.value = null
+  retries.value = []
   startError.value = ''
   loading.value = true
   loadError.value = null
@@ -66,6 +95,10 @@ async function load() {
     if (left) return
     report.value = data
     positionName.value = positions.find((item) => item.id === data.position)?.name || data.position || ''
+    if (data?.report_id) {
+      const savedRetries = await reportApi.retries(data.report_id, getUserId()).catch(() => [])
+      if (!left && Array.isArray(savedRetries)) retries.value = savedRetries
+    }
   } catch (error) {
     if (left) return
     loadError.value = { status: error.status, message: error.message }
@@ -126,7 +159,6 @@ function renderChart() {
 function observeChart() {
   if (!radarEl.value || typeof ResizeObserver === 'undefined') return
   chartObserver?.disconnect()
-  // 收起/展开侧边导航不会触发 window.resize，用容器尺寸监听保证雷达图跟随重排。
   chartObserver = new ResizeObserver(() => resizeChart())
   chartObserver.observe(radarEl.value)
 }
@@ -155,6 +187,26 @@ function formatScore(value, digits = 1) {
   return Number.isFinite(score) ? score.toFixed(digits) : '—'
 }
 
+function formatDelta(delta) {
+  if (delta === null || delta === undefined) return ''
+  const num = Number(delta)
+  if (!Number.isFinite(num)) return ''
+  return num > 0 ? `+${num.toFixed(2)}` : num.toFixed(2)
+}
+
+function openRetry(questionItem, round) {
+  retryTarget.value = { questionItem, round }
+  retryOpen.value = true
+}
+
+function onRetryCompleted(newResult) {
+  retries.value = [newResult, ...retries.value.filter((item) => item.retry_id !== newResult.retry_id)]
+}
+
+function latestRetryFor(questionId, turnIndex) {
+  return retriesByRound.value.get(`${questionId}:${turnIndex}`)?.[0] || null
+}
+
 async function practice() {
   if (starting.value || !report.value) return
   startError.value = ''
@@ -162,10 +214,11 @@ async function practice() {
   try {
     const { session_id } = await interviewApi.start({
       position: report.value.position,
-      pressure: false,
+      style: report.value.style || 'standard',
       userId: getUserId(),
     })
     if (!session_id) throw new Error('未收到面试编号')
+    setActiveInterview(session_id, positionName.value || report.value.position)
     if (!left) await router.push({ name: 'interview', params: { sessionId: session_id } })
   } catch (error) {
     startError.value = error.message
@@ -202,7 +255,12 @@ async function practice() {
             <el-tag v-if="report.degraded" type="warning" effect="light" :disable-transitions="true">简版报告</el-tag>
           </div>
           <span class="caption">总分</span>
-          <el-tag v-if="positionName" type="info" effect="plain" :disable-transitions="true">{{ positionName }}</el-tag>
+          <div class="meta-tags">
+            <el-tag v-if="positionName" type="info" effect="plain" :disable-transitions="true">{{ positionName }}</el-tag>
+            <el-tag v-if="report.style && STYLE_LABELS[report.style]" type="info" effect="light" :disable-transitions="true">
+              {{ STYLE_LABELS[report.style] }}
+            </el-tag>
+          </div>
         </div>
         <div ref="radarEl" class="radar" role="img" aria-label="能力雷达图" />
       </section>
@@ -214,6 +272,25 @@ async function practice() {
                   :disable-transitions="true">{{ topic }}</el-tag>
         </div>
       </div>
+
+      <section v-if="report.resume_alignment?.length" class="block">
+        <h2>简历与表现</h2>
+        <el-card v-for="(item, i) in report.resume_alignment" :key="`align-${i}`" shadow="never" class="align-card">
+          <div class="align-head">
+            <span class="align-claim">{{ item.claim }}</span>
+            <el-tag :type="ALIGNMENT_STATUS[item.status]?.type || 'info'" effect="light" size="small"
+                    :disable-transitions="true">
+              {{ ALIGNMENT_STATUS[item.status]?.label || item.status }}
+            </el-tag>
+          </div>
+          <p class="align-perf">{{ item.performance }}</p>
+          <div v-if="item.evidence?.length" class="align-evidence">
+            <span class="sub-label">回答依据</span>
+            <blockquote v-for="(ev, idx) in item.evidence" :key="idx" class="quote neutral">{{ ev }}</blockquote>
+          </div>
+          <p v-if="item.suggestion" class="align-suggestion">建议：{{ item.suggestion }}</p>
+        </el-card>
+      </section>
 
       <section v-if="report.highlights?.length" class="block">
         <h2>回答亮点</h2>
@@ -250,7 +327,7 @@ async function practice() {
       </section>
 
       <section v-if="report.per_question?.length" class="block questions">
-        <h2>逐题点评</h2>
+        <h2>逐题复盘</h2>
         <el-collapse>
           <el-collapse-item v-for="(item, i) in report.per_question" :key="item.question_id || i" :name="i">
             <template #title>
@@ -261,16 +338,94 @@ async function practice() {
                 <span class="question-score">{{ formatScore(item.score, 2) }}</span>
               </div>
             </template>
-            <p class="comment">{{ item.comment }}</p>
-            <div v-if="item.references?.length" class="references">
-              <span class="references-label">知识库参考</span>
-              <el-tag v-for="ref in item.references" :key="ref" effect="plain" size="small"
-                      :disable-transitions="true">{{ ref }}</el-tag>
+
+            <div class="review-body">
+              <div v-if="item.selection_reason" class="meta-line">
+                <el-tag type="info" effect="light" size="small" :disable-transitions="true">
+                  {{ item.selection_reason }}
+                </el-tag>
+              </div>
+
+              <div v-if="item.rounds?.length" class="rounds">
+                <div v-for="round in item.rounds" :key="round.turn_index" class="round-card">
+                  <div class="round-head">
+                    <span class="sub-label">
+                      {{ round.is_follow_up ? `追问 ${round.round_index}` : '主问' }}
+                    </span>
+                    <div class="round-right">
+                      <span class="round-score">{{ formatScore(round.score, 2) }}</span>
+                      <el-button v-if="item.can_retry" size="small" @click="openRetry(item, round)">
+                        重新作答
+                      </el-button>
+                    </div>
+                  </div>
+                  <p class="round-q">问：{{ round.actual_question }}</p>
+                  <p class="round-a">答：{{ round.answer }}</p>
+
+                  <div v-if="latestRetryFor(item.question_id, round.turn_index)" class="retry-summary">
+                    <div class="retry-summary-head">
+                      <el-tag type="primary" effect="light" size="small" :disable-transitions="true">最近重答</el-tag>
+                      <span class="retry-score">
+                        新答 {{ formatScore(latestRetryFor(item.question_id, round.turn_index).new_score, 2) }}
+                        <template v-if="latestRetryFor(item.question_id, round.turn_index).score_delta !== null && latestRetryFor(item.question_id, round.turn_index).score_delta !== undefined">
+                          （{{ formatDelta(latestRetryFor(item.question_id, round.turn_index).score_delta) }}）
+                        </template>
+                      </span>
+                      <el-tag v-if="latestRetryFor(item.question_id, round.turn_index).degraded"
+                              type="warning" effect="light" size="small" :disable-transitions="true">
+                        规则评估
+                      </el-tag>
+                    </div>
+                    <p class="retry-answer">新答：{{ latestRetryFor(item.question_id, round.turn_index).new_answer }}</p>
+                    <div v-if="latestRetryFor(item.question_id, round.turn_index).added_points?.length" class="tags-inline">
+                      <span class="sub-label">补上要点</span>
+                      <el-tag v-for="pt in latestRetryFor(item.question_id, round.turn_index).added_points"
+                              :key="pt" type="success" effect="light" size="small" :disable-transitions="true">
+                        {{ pt }}
+                      </el-tag>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div v-else-if="item.original_answer" class="round-card">
+                <p class="round-a">答：{{ item.original_answer }}</p>
+              </div>
+
+              <div v-if="item.missed_points?.length" class="tags-inline">
+                <span class="sub-label">遗漏要点</span>
+                <el-tag v-for="pt in item.missed_points" :key="pt" type="warning" effect="light" size="small"
+                        :disable-transitions="true">{{ pt }}</el-tag>
+              </div>
+
+              <p class="comment">{{ item.comment }}</p>
+
+              <div v-if="item.references?.length" class="references">
+                <span class="references-label">知识库参考</span>
+                <el-tag v-for="ref in item.references" :key="ref" effect="plain" size="small"
+                        :disable-transitions="true">{{ ref }}</el-tag>
+              </div>
+
+              <el-collapse v-if="item.reference_answer" class="ref-inner">
+                <el-collapse-item name="ref" title="参考回答">
+                  <p class="ref-content">{{ item.reference_answer }}</p>
+                </el-collapse-item>
+              </el-collapse>
+
+              <span v-if="!item.can_retry" class="legacy-hint">历史报告无原题上下文</span>
             </div>
           </el-collapse-item>
         </el-collapse>
       </section>
     </template>
+
+    <RetryDialog
+      v-if="report"
+      v-model="retryOpen"
+      :report-id="report.report_id"
+      :question-item="retryTarget.questionItem"
+      :round="retryTarget.round"
+      @completed="onRetryCompleted"
+    />
   </section>
 </template>
 
@@ -300,6 +455,12 @@ async function practice() {
   gap: var(--space-1);
   text-align: center;
 }
+.meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+}
 .total-line {
   display: flex;
   flex-wrap: wrap;
@@ -314,11 +475,7 @@ async function practice() {
   color: var(--primary);
   font-variant-numeric: tabular-nums;
 }
-.unit {
-  font-size: var(--font-small);
-  color: var(--muted);
-}
-.caption {
+.unit, .caption, .references-label, .sub-label, .legacy-hint {
   font-size: var(--font-small);
   color: var(--muted);
 }
@@ -338,9 +495,10 @@ async function practice() {
   font-weight: 600;
   line-height: 24px;
 }
-.tags {
+.tags, .tags-inline {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1);
 }
 .block {
@@ -353,20 +511,44 @@ h2 {
   font-size: var(--font-body);
   font-weight: 600;
 }
-.problem {
+.problem, .align-card {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--paper);
 }
-.problem :deep(.el-card__body) {
-  padding: var(--space-3);
+.problem :deep(.el-card__body), .align-card :deep(.el-card__body) {
+  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
-.problem-top {
+.align-head {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }
+.align-claim {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.align-perf, .align-suggestion {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.align-suggestion {
+  font-size: var(--font-small);
+  color: var(--muted);
+}
+.align-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.problem-top { display: flex; }
 .quote {
   margin: 0;
   padding-left: var(--space-1);
@@ -376,12 +558,15 @@ h2 {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.quote.neutral {
+  border-left-color: var(--el-color-primary-light-5);
+}
 .issue {
   margin: 0;
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
-.highlights {
+.highlights, .suggestions {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -389,38 +574,18 @@ h2 {
   flex-direction: column;
   gap: var(--space-1);
 }
-.highlights li {
+.highlights li, .suggestions li {
   display: flex;
   align-items: flex-start;
   gap: var(--space-1);
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
-.highlights .el-tag {
-  flex-shrink: 0;
-}
-.suggestions {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.suggestions li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1);
-  overflow-wrap: anywhere;
-}
-.suggestions .el-tag {
-  flex-shrink: 0;
-}
+.highlights .el-tag, .suggestions .el-tag { flex-shrink: 0; }
 .questions :deep(.el-collapse) {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
-/* Element 的折叠标题固定 48px 高，题目在窄屏换行后会叠到下一题上，改为随内容撑高。 */
 .questions :deep(.el-collapse-item__header) {
   height: auto;
   min-height: 48px;
@@ -449,6 +614,71 @@ h2 {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.review-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.rounds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.round-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--space-1);
+}
+.round-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+.round-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.round-score {
+  font-size: var(--font-small);
+  font-weight: 600;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.round-q, .round-a, .retry-answer {
+  margin: 0;
+  font-size: var(--font-small);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.round-q { font-weight: 500; color: var(--ink); }
+.round-a { color: var(--muted); }
+.retry-summary {
+  margin-top: 4px;
+  padding: var(--space-1) var(--space-2);
+  background: var(--paper);
+  border: 1px solid var(--el-color-primary-light-7);
+  border-radius: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.retry-summary-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-small);
+}
+.retry-score {
+  color: var(--primary);
+  font-weight: 600;
+}
 .comment {
   margin: 0;
   line-height: 1.8;
@@ -460,18 +690,20 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
-  margin-top: var(--space-1);
 }
-.references-label {
-  color: var(--muted);
+.ref-inner :deep(.el-collapse-item__header) {
+  min-height: 36px;
   font-size: var(--font-small);
 }
+.ref-content {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.7;
+  font-size: var(--font-small);
+  color: var(--muted);
+}
 @media (max-width: 640px) {
-  .summary {
-    grid-template-columns: 1fr;
-  }
-  .radar {
-    height: 260px;
-  }
+  .summary { grid-template-columns: 1fr; }
+  .radar { height: 260px; }
 }
 </style>

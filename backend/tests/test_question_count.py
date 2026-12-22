@@ -17,7 +17,7 @@ def q(qid: str, qtype: str, position: str = "java_backend") -> Question:
 
 
 def test_quotas_follow_stages():
-    assert rules.QUOTAS == {"tech": 4, "project": 2, "scene": 1, "behavior": 1}
+    assert rules.QUOTAS == {"project": 1, "scene": 1, "behavior": 1, "tech": 4}
 
 
 def test_shortage_lists_lacking_types():

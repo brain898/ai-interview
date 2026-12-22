@@ -19,7 +19,7 @@ export function microphoneError(error) {
 
 export function recordingFormat() {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return null
-  return formats.find(([mime]) => window.MediaRecorder?.isTypeSupported(mime))
+  return formats.find(([mime]) => window.MediaRecorder?.isTypeSupported?.(mime))
 }
 
 // 取最近的麦克风峰值画波形。设备没有音频分析能力时仍可正常录音。
@@ -32,6 +32,7 @@ export function monitorLevel(stream, update) {
     context.createMediaStreamSource(stream).connect(analyser)
     const samples = new Uint8Array(analyser.fftSize)
     const timer = setInterval(() => {
+      if (context.state !== 'running') return
       analyser.getByteTimeDomainData(samples)
       let peak = 0
       for (const sample of samples) peak = Math.max(peak, Math.abs(sample - 128))

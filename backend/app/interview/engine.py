@@ -705,7 +705,8 @@ class InterviewSession:
         })
         return q, source, reason_map.get(state.source, "项目深挖主问")
 
-    def _start_question(self, q: Question, stage: str, *,
+    def _start_question(self, q: Question, stage: str,
+                        reference: list[Chunk] | None = None, *,
                         selection_source: str = "", selection_reason: str = ""):
         self._asked.add(q.id)
         if "{project}" in q.question:
@@ -717,7 +718,9 @@ class InterviewSession:
         self._pulled_back = False
         self._hint_given = False
         self._knowledge_reference = self._load_question_reference(q, stage)
-        if stage == "project" and self._pending_project_reference is not None:
+        if reference is not None:
+            self._project_reference = list(reference)
+        elif stage == "project" and self._pending_project_reference is not None:
             self._project_reference = list(self._pending_project_reference)
         else:
             self._project_reference = None
@@ -868,7 +871,7 @@ class InterviewSession:
             "decisions": self.decisions.copy(),
             "knowledge_reference": [chunk.model_dump() for chunk in self._knowledge_reference],
             "project_card_state": {
-                "intro": self._intro_text,
+                "intro": self._intro_text or self._self_intro,
                 "used_points": [list(point) for point in self._used_project_points],
                 "reference": ([chunk.model_dump() for chunk in self._project_reference]
                               if self._project_reference is not None else None),

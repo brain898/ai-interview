@@ -19,10 +19,35 @@ def run(browser, position, width):
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
 
+    button("粘贴文本").click()
+    resume = page.get_by_role("dialog", name="准备简历")
+    expect(resume.get_by_placeholder("粘贴简历正文")).to_be_visible()
+    resume.get_by_role("tab", name="编辑事实").click()
+    expect(button("确认使用")).to_be_visible()
+    button("取消").click()
+    expect(resume).to_be_hidden()
     button("开始面试").click()
     box = page.locator("textarea")
     expect(box).to_be_visible(timeout=65000)
     record_url = URL + "/api/interviews/" + page.url.split("/")[-1]
+    # 侧栏直达和选岗页续面必须进入同一场，不能重复创建。
+    original_url = page.url
+    page.get_by_role("menuitem", name="题库浏览").click()
+    expect(page).to_have_url(URL + "/questions")
+    page.get_by_role("menuitem", name="模拟面试").click()
+    expect(page).to_have_url(original_url)
+    expect(box).to_be_visible()
+    page.goto(URL)
+    expect(page.get_by_role("button", name="继续")).to_have_count(1)
+    button("继续面试").click()
+    expect(page).to_have_url(original_url)
+    expect(box).to_be_visible()
+    page.set_viewport_size({"width": 690, "height": 398})
+    box.fill("我负责项目中的语音输入。\n" * 12)
+    assert page.locator(".interview .list").evaluate("el => el.clientHeight >= 64")
+    expect(button("发送")).to_be_in_viewport()
+    box.fill("")
+    page.set_viewport_size({"width": width, "height": 820})
     avatar = page.locator(".avatar video").first
     poster = avatar.get_attribute("poster") if avatar.count() else None
     box.fill("我做过一个「校园管理系统」项目。")
@@ -35,11 +60,18 @@ def run(browser, position, width):
         box.press("Control+Enter")
         expect(page.locator(".msg.student")).to_have_count(0)
         page.wait_for_timeout(6200)
+        # 首次上传遇到限流，随后应直接重发同一段录音，保留手写草稿。
+        page.route("**/api/asr", lambda route: route.fulfill(status=429, json={}), times=1)
+        button("完成录音").click()
+        expect(button("重试识别")).to_be_visible()
+        expect(box).to_have_value("我做过一个「校园管理系统」项目。")
         with page.expect_response("**/api/asr", timeout=95000) as response:
-            button("完成录音").click()
+            button("重试识别").click()
         result = response.value.json()
         assert response.value.ok, result
         expect(box).to_have_value("我做过一个「校园管理系统」项目。\n" + result["text"])
+        button("回听最近一段录音").click()
+        button("停止回听").click()
         print(position, result["provider"], result["duration_sec"], result["latency_ms"], result["text"])
         box.fill(box.input_value() + "我负责接口设计。")
 
@@ -79,7 +111,9 @@ def run(browser, position, width):
         expect(box).to_be_enabled()
     expect(button("生成报告")).to_be_visible()
     record = page.request.get(record_url).json()
-    assert record["finished"] and len(record["questions"]) == 8
+    assert record["finished"]
+    stages = [q["stage"] for q in record["questions"]]
+    assert stages == ["project", "scene", "behavior"] + ["tech"] * 4, stages
     assert all(t["input_type"] == "text" for t in record["turns"][3::2])
     if poster:
         expect(page.locator(".tag")).to_have_text("已结束")
@@ -87,6 +121,14 @@ def run(browser, position, width):
         expect(page.locator(".tag")).to_have_text("已结束")
     button("生成报告").click()
     page.wait_for_url("**/report/*")
+    expect(page.locator(".summary .total")).to_be_visible(timeout=65000)
+    page.locator(".questions .question-title").first.click()
+    button("重新作答").first.click()
+    expect(page.get_by_role("dialog", name="重新作答").locator("textarea")).to_be_visible()
+    page.keyboard.press("Escape")
+    page.goto(URL)
+    expect(button("开始面试")).to_be_visible()
+    expect(button("继续面试")).to_have_count(0)
     assert not errors, errors
     print(position, width, "通过，回答轮数", len(record["turns"]) // 2)
     page.close()

@@ -290,12 +290,62 @@ def test_whisper_auto_detects_per_window(monkeypatch):
     assert kwargs["task"] == "transcribe" and kwargs["multilingual"] is True
 
 
-@pytest.mark.parametrize("seconds", [1, 24, 25, 119, 120, 179, 180])
+@pytest.mark.parametrize("seconds", [1, 10, 11, 24, 25, 119, 120, 179, 180])
 def test_chunks_are_contiguous(seconds):
     from app.asr.bilingual import chunks
 
     pcm = bytes(range(250)) * (seconds * 128)
-    for limit in [24, 119]:
+    for limit in [10, 24, 119]:
         parts = list(chunks(pcm, limit))
         assert all(0 < len(part) <= limit * 32000 for part in parts)
         assert b"".join(parts) == pcm
+
+
+def test_short_click_does_not_request_asr():
+    from app.asr.audio import RATE, as_wav
+
+    sample = b"\x01\x12"
+    response = upload(as_wav(sample * (RATE // 10 - 1)))
+    assert response.status_code == 400 and "太短" in response.json()["detail"]
+    llm._complete.assert_not_called()
+    service._local.assert_not_called()
+    assert upload(as_wav(sample * (RATE // 10))).status_code == 200
+
+
+@pytest.mark.parametrize("limit", [10, 24, 119])
+def test_chunks_reserve_tail_when_just_over_limit(limit):
+    from app.asr.audio import RATE
+    from app.asr.bilingual import chunks
+
+    # 最后一帧为静音，整段仅超出一个采样点。
+    pcm = b"\x01\x12" * (limit * RATE - 320) + b"\x00\x00" * 321
+    parts = list(chunks(pcm, limit))
+    assert len(parts) == 2 and b"".join(parts) == pcm
+    assert all(RATE * 2 <= len(p) <= limit * RATE * 2 for p in parts)
+
+
+@pytest.mark.parametrize("limit", [10, 24, 119])
+def test_chunks_prefer_real_pause_over_quiet_frame(limit):
+    from app.asr.audio import RATE
+    from app.asr.bilingual import chunks
+
+    samples = array("h", [3000] * ((limit + 3) * RATE))
+    # 一个完全静音的瞬间，随后有整段低音量的停顿。
+    short = (limit - 3) * RATE
+    samples[short:short + 320] = array("h", [0] * 320)
+    pause = (limit - 2) * RATE
+    samples[pause:pause + RATE // 2] = array("h", [20] * (RATE // 2))
+    parts = list(chunks(samples.tobytes(), limit))
+    cut = len(parts[0]) // 2
+    assert pause < cut < pause + RATE // 2
+    assert b"".join(parts) == samples.tobytes()
+
+
+def test_local_cut_inside_first_pause():
+    from app.asr.audio import RATE
+    from app.asr.bilingual import chunks
+
+    pcm = b"\x10\x10" * (RATE * 4) + b"\x00\x00" * RATE + b"\x10\x10" * (RATE * 8)
+    parts = list(chunks(pcm, 10, search_seconds=7))
+    assert len(parts) == 2 and b"".join(parts) == pcm
+    assert len(parts[0]) / (2 * RATE) == pytest.approx(4.5, abs=0.02)
